@@ -24,7 +24,7 @@ Trả lời người dùng bằng tiếng Việt.
 
 - Backend (cần Docker đang chạy): `cd backend && ./mvnw -q verify`
 - Frontend: `cd frontend && npm run lint && npm run typecheck && npm test && npm run build`
-- DB dev: `docker compose up -d --wait db` (cổng 5434, vì 5432 và 5433 đã có dịch vụ khác dùng trên máy dev)
+- DB dev: `docker compose up -d --wait db` (cổng 5434); backend chạy cổng 8081 vì 5432, 5433, 8080 đã có dịch vụ khác dùng trên máy dev
 
 ## Quy ước
 
