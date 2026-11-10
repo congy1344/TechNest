@@ -16,7 +16,7 @@ public final class CatalogDtos {
 	public record ProductCard(long id, String slug, String name, String brandName, String thumbnailUrl,
 			long priceFrom,
 			@Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true) Long compareAtPrice,
-			boolean inStock) {
+			boolean inStock, boolean hasPriceRange) {
 	}
 
 	public record ProductPage(List<ProductCard> items, int page, int size, long totalItems, int totalPages) {

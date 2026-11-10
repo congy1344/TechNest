@@ -27,7 +27,8 @@ public class ProductSearchService {
 			with prices as (
 			    select product_id, min(price) as price_from,
 			           (array_agg(compare_at_price order by price, id))[1] as compare_at_price,
-			           bool_or(stock > 0) as in_stock
+			           bool_or(stock > 0) as in_stock,
+			           max(price) > min(price) as has_price_range
 			    from product_variants group by product_id
 			)
 			""";
@@ -59,12 +60,13 @@ public class ProductSearchService {
 		params.put("offset", (long) query.page() * query.size());
 		List<ProductCard> items = jdbcClient.sql(PRICES + """
 				select p.id, p.slug, p.name, b.name as brand_name,
-				       pr.price_from, pr.compare_at_price, pr.in_stock,
+				       pr.price_from, pr.compare_at_price, pr.in_stock, pr.has_price_range,
 				""" + THUMBNAIL + FROM + filter.where() + orderBy(query.sort(), filter)
 				+ " limit :limit offset :offset").params(params)
 				.query((rs, row) -> new ProductCard(rs.getLong("id"), rs.getString("slug"), rs.getString("name"),
 						rs.getString("brand_name"), rs.getString("thumbnail_url"), rs.getLong("price_from"),
-						rs.getObject("compare_at_price", Long.class), rs.getBoolean("in_stock"))).list();
+						rs.getObject("compare_at_price", Long.class), rs.getBoolean("in_stock"),
+						rs.getBoolean("has_price_range"))).list();
 		return new ProductPage(items, query.page(), query.size(), total,
 				(int) ((total + query.size() - 1) / query.size()));
 	}

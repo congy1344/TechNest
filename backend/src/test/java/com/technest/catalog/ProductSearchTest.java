@@ -144,6 +144,13 @@ class ProductSearchTest {
 	}
 
 	@Test
+	void priceRangeFlag() {
+		// Only Alpha has two variants at different prices (10M and 12M).
+		assertThat(products().items()).allSatisfy(product ->
+				assertThat(product.hasPriceRange()).isEqualTo(product.slug().equals("test-alpha")));
+	}
+
+	@Test
 	void paginationAndSizeCap() {
 		ProductPage first = products("size", "2", "sort", "price_asc");
 		assertThat(first.items()).extracting(ProductCard::slug).containsExactly("test-alpha", "test-gamma");
