@@ -1,7 +1,8 @@
 package com.technest.config;
 
-import java.util.ArrayList;
+import java.util.Map;
 
+import io.swagger.v3.oas.models.media.Schema;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -9,15 +10,18 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class OpenApiConfig {
 
-	// ponytail: every DTO field is required so generated TS types have no `?`; mark fields
-	// with @Schema(requiredMode = NOT_REQUIRED) and skip them here once a DTO gets optional fields.
+	// Nullable DTO properties stay optional in generated clients.
 	@Bean
 	OpenApiCustomizer allPropertiesRequired() {
-		return openApi -> openApi.getComponents().getSchemas().values().forEach(schema -> {
-			if (schema.getProperties() != null && !schema.getProperties().containsKey("detail")) {
-				schema.setRequired(new ArrayList<>(schema.getProperties().keySet()));
+		return openApi -> {
+			for (Schema<?> schema : openApi.getComponents().getSchemas().values()) {
+				if (schema.getProperties() != null && !schema.getProperties().containsKey("detail")) {
+					schema.setRequired(schema.getProperties().entrySet().stream()
+							.filter(property -> !Boolean.TRUE.equals(property.getValue().getNullable()))
+							.map(Map.Entry::getKey).toList());
+				}
 			}
-		});
+		};
 	}
 
 }
