@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, Geist_Mono } from "next/font/google";
+import { SiteHeader } from "@/components/site-header";
+import { Toaster } from "@/components/ui/sonner";
+import { AuthProvider } from "@/lib/auth/auth-provider";
 import "./globals.css";
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -25,7 +28,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${beVietnamPro.variable} ${geistMono.variable} h-full`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground antialiased">
-        {children}
+        <AuthProvider>
+          <SiteHeader />
+          {children}
+          <Toaster />
+        </AuthProvider>
       </body>
     </html>
   );
