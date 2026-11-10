@@ -25,4 +25,4 @@ cd backend && ./mvnw spring-boot:run
 cd frontend && npm install && npm run dev
 ```
 
-Mở http://localhost:3000. Tài liệu API: http://localhost:8080/swagger-ui.html
+Mở http://localhost:3000. Tài liệu API: http://localhost:8081/swagger-ui.html

@@ -1,0 +1,7 @@
+# Test-only overrides; classpath:config/application.yml layers on top of the main application.yml.
+app:
+  auth:
+    jwt-secret: test-only-jwt-secret-0123456789-abcdefghijklmnopqrs
+  admin:
+    email: admin-test@technest.local
+    password: AdminTest@12345

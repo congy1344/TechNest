@@ -1,3 +1,6 @@
+server:
+  port: ${SERVER_PORT:8081}
+
 spring:
   application:
     name: backend
@@ -20,3 +23,12 @@ management:
     web:
       exposure:
         include: health
+
+app:
+  auth:
+    jwt-secret: ${JWT_SECRET}
+    access-ttl: PT15M
+    refresh-ttl: P7D
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
