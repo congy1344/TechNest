@@ -84,6 +84,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["products"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/products/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/products/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["suggest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/products/facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["facets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalog/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["categories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -112,6 +192,115 @@ export interface components {
             /** Format: email */
             email: string;
             password: string;
+        };
+        MultiValueMapStringString: {
+            all: {
+                [key: string]: string;
+            };
+            empty: boolean;
+        } & {
+            [key: string]: string[];
+        };
+        ProductCard: {
+            /** Format: int64 */
+            id: number;
+            slug: string;
+            name: string;
+            brandName: string;
+            thumbnailUrl: string;
+            /** Format: int64 */
+            priceFrom: number;
+            /** Format: int64 */
+            compareAtPrice: number | null;
+            inStock: boolean;
+        };
+        ProductPage: {
+            items: components["schemas"]["ProductCard"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        BrandResponse: {
+            slug: string;
+            name: string;
+        };
+        ProductCategoryResponse: {
+            slug: string;
+            name: string;
+        };
+        ProductDetail: {
+            /** Format: int64 */
+            id: number;
+            slug: string;
+            name: string;
+            brand: components["schemas"]["BrandResponse"];
+            category: components["schemas"]["ProductCategoryResponse"];
+            description: string;
+            specs: components["schemas"]["SpecResponse"][];
+            images: string[];
+            variants: components["schemas"]["VariantResponse"][];
+        };
+        SpecResponse: {
+            key: string;
+            label: string;
+            value: string;
+        };
+        VariantResponse: {
+            /** Format: int64 */
+            id: number;
+            sku: string;
+            name: string;
+            attributes: {
+                [key: string]: string;
+            };
+            /** Format: int64 */
+            price: number;
+            /** Format: int64 */
+            compareAtPrice: number | null;
+            /** Format: int32 */
+            stock: number;
+        };
+        ProductSuggestion: {
+            slug: string;
+            name: string;
+            thumbnailUrl: string;
+            /** Format: int64 */
+            priceFrom: number;
+        };
+        BrandFacet: {
+            slug: string;
+            name: string;
+            /** Format: int64 */
+            count: number;
+        };
+        Facets: {
+            brands: components["schemas"]["BrandFacet"][];
+            specs: components["schemas"]["SpecFacet"][];
+            /** Format: int64 */
+            priceMin: number;
+            /** Format: int64 */
+            priceMax: number;
+        };
+        SpecFacet: {
+            key: string;
+            label: string;
+            values: components["schemas"]["SpecValue"][];
+        };
+        SpecValue: {
+            value: string;
+            /** Format: int64 */
+            count: number;
+        };
+        CategoryResponse: {
+            slug: string;
+            name: string;
+            /** Format: int64 */
+            productCount: number;
         };
     };
     responses: never;
@@ -228,6 +417,115 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["UserResponse"];
+                };
+            };
+        };
+    };
+    products: {
+        parameters: {
+            query: {
+                params: components["schemas"]["MultiValueMapStringString"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductPage"];
+                };
+            };
+        };
+    };
+    detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductDetail"];
+                };
+            };
+        };
+    };
+    suggest: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductSuggestion"][];
+                };
+            };
+        };
+    };
+    facets: {
+        parameters: {
+            query?: {
+                category?: string;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Facets"];
+                };
+            };
+        };
+    };
+    categories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CategoryResponse"][];
                 };
             };
         };
