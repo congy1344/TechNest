@@ -26,3 +26,17 @@ cd frontend && npm install && npm run dev
 ```
 
 Mở http://localhost:3000. Tài liệu API: http://localhost:8081/swagger-ui.html
+
+## Đã có
+
+- **Tài khoản:** đăng ký, đăng nhập, JWT 15 phút và refresh token xoay vòng trong cookie httpOnly (dùng lại token cũ thì thu hồi cả chuỗi), chặn dò mật khẩu, phân quyền khách/admin.
+- **Catalog:**
+  - Tìm kiếm tiếng Việt gõ không dấu bằng PostgreSQL full-text (`unaccent` + `tsvector` + GIN), có gợi ý khi gõ.
+  - Lọc theo hãng, giá và thông số JSONB.
+  - Trang sản phẩm render phía server, chọn biến thể theo tổ hợp còn hàng.
+  - Dark mode.
+
+## Dữ liệu mẫu và nguồn ảnh
+
+50 sản phẩm demo dùng tên hãng và model thật; giá và thông số chỉ để tham khảo, không phải bảng giá thật.
+Ảnh minh họa theo loại sản phẩm (không phải ảnh đúng model) lấy từ [Unsplash](https://unsplash.com/license), danh sách ở [docs/seed-images.md](docs/seed-images.md).
