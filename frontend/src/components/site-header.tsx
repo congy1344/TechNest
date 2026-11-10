@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { UserIcon } from "@phosphor-icons/react";
+import { CartButton } from "@/components/cart/cart-button";
 import { SearchBox } from "@/components/search/search-box";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ export function SiteHeader() {
         </Link>
         <SearchBox />
         <div className="ml-auto flex min-w-0 shrink-0 items-center gap-2">
+          <CartButton />
           <ThemeToggle />
           <nav aria-label="Tài khoản" className="flex h-11 min-w-0 items-center justify-end gap-2 sm:max-w-56">
             {status === "loading" ? (
