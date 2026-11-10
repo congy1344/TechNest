@@ -52,13 +52,13 @@
 - Create (Codex): `backend/src/main/resources/application.yml` (thay `application.properties`)
 - Create (Codex): `backend/src/main/resources/db/migration/V1__extensions.sql`
 - Create (Codex): `backend/src/main/java/com/technest/config/SecurityConfig.java`
-- Test (Codex): `backend/src/test/java/com/technest/SmokeIT.java`
+- Test (Codex): `backend/src/test/java/com/technest/SmokeTest.java`
 
 **Interfaces:**
 - Produces: bean `SecurityFilterChain` trong `SecurityConfig` (phần 1 sẽ sửa); test base dùng `@Testcontainers` + `@ServiceConnection PostgreSQLContainer("postgres:16-alpine")`, phần sau tái dùng mẫu này.
 
 - [ ] **Step 1 (Claude): generate và build thử** `./mvnw -q -DskipTests package` để tải dependency về cache local.
-- [ ] **Step 2 (Codex): viết test `SmokeIT`** (`@SpringBootTest(webEnvironment = RANDOM_PORT)`):
+- [ ] **Step 2 (Codex): viết test `SmokeTest`** (`@SpringBootTest(webEnvironment = RANDOM_PORT)`):
   - `healthIsUp`: `GET /actuator/health` → 200, JSON `status` = `"UP"`.
   - `unaccentExtensionInstalled`: `jdbcTemplate.queryForObject("select unaccent('Điện thoại')", String.class)` = `"Dien thoai"`.
   - `apiDocsArePublic`: `GET /v3/api-docs` → 200.
