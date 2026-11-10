@@ -223,6 +223,18 @@ class ProductSearchTest {
 				.expectBody(ProductSuggestion[].class).value(items -> assertThat(items).isEmpty());
 	}
 
+	@Test
+	void categoryKeywordsOutrankDescriptionMentions() {
+		// Seed watches mention "điện thoại" in their descriptions; phones only via category keywords.
+		ProductPage page = restTestClient.get()
+				.uri("/api/catalog/products?q=dien thoai&sort=relevance&size=5")
+				.exchange().expectStatus().isOk().expectBody(ProductPage.class).returnResult().getResponseBody();
+		assertThat(page).isNotNull();
+		assertThat(page.items()).hasSize(5).allSatisfy(item -> assertThat(jdbcClient.sql("""
+				select c.slug from products p join categories c on c.id = p.category_id where p.slug = :slug
+				""").param("slug", item.slug()).query(String.class).single()).isNotEqualTo("dong-ho"));
+	}
+
 	private ProductPage products(String... params) {
 		ProductPage page = restTestClient.get().uri(builder -> {
 			builder.path("/api/catalog/products").queryParam("category", "test-cat");
