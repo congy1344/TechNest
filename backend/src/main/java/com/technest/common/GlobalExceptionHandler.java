@@ -24,7 +24,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		Map<String, String> errors = new LinkedHashMap<>();
 		ex.getBindingResult().getFieldErrors()
 				.forEach(error -> errors.putIfAbsent(error.getField(), error.getDefaultMessage()));
-		ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "Thông tin không hợp lệ");
+		// A single field error is specific enough to show as-is (e.g. in a toast).
+		String detail = errors.size() == 1 ? errors.values().iterator().next() : "Thông tin không hợp lệ";
+		ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, detail);
 		problem.setProperty("errors", errors);
 		return new ResponseEntity<>(problem, headers, status);
 	}
