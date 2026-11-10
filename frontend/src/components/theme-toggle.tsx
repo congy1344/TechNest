@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Moon, Sun } from "lucide-react";
+import { MoonIcon, SunIcon } from "@phosphor-icons/react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 
@@ -22,7 +22,7 @@ export function ThemeToggle() {
       disabled={!mounted}
       onClick={() => setTheme(dark ? "light" : "dark")}
     >
-      {mounted && (dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />)}
+      {mounted && (dark ? <SunIcon weight="regular" aria-hidden="true" /> : <MoonIcon weight="regular" aria-hidden="true" />)}
     </Button>
   );
 }

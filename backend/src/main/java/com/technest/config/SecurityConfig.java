@@ -55,6 +55,7 @@ public class SecurityConfig {
 								"/api/auth/**")
 						.permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/catalog/**").permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/catalog/cart/preview").permitAll()
 						.requestMatchers("/api/admin/**").hasRole("ADMIN")
 						.anyRequest().authenticated())
 				.exceptionHandling(exceptions -> exceptions

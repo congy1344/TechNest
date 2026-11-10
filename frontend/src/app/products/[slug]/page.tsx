@@ -1,8 +1,9 @@
 import { cache, Suspense } from "react";
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight } from "lucide-react";
+import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { BuyBox } from "@/components/product/buy-box";
 import { Gallery } from "@/components/product/gallery";
 import { SpecTable } from "@/components/product/spec-table";
@@ -12,6 +13,10 @@ import { serverApi } from "@/lib/api/server";
 type ProductPageProps = { params: Promise<{ slug: string }> };
 
 const getProduct = cache(async (slug: string) => {
+  "use cache";
+  // Include the gallery in per-link prefetches while refreshing price and stock frequently.
+  // ponytail: displayed price/stock may lag up to 30s; cart and checkout always re-check against the DB.
+  cacheLife({ stale: 30, revalidate: 30, expire: 300 });
   const { data, response } = await serverApi.GET("/api/catalog/products/{slug}", {
     params: { path: { slug } },
   });
@@ -65,12 +70,12 @@ async function ProductContent({ params }: ProductPageProps) {
       <nav aria-label="Breadcrumb" className="mb-8 text-sm">
         <ol className="flex flex-wrap items-center gap-x-2">
           <li><Link href="/" className={linkClass}>Trang chủ</Link></li>
-          <li className="flex items-center gap-2"><ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" /><Link href={`/products?category=${encodeURIComponent(product.category.slug)}`} className={linkClass}>{product.category.name}</Link></li>
-          <li className="flex min-w-0 items-center gap-2"><ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" /><span aria-current="page" className="py-3">{product.name}</span></li>
+          <li className="flex items-center gap-2"><CaretRightIcon weight="regular" aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" /><Link href={`/products?category=${encodeURIComponent(product.category.slug)}`} className={linkClass}>{product.category.name}</Link></li>
+          <li className="flex min-w-0 items-center gap-2"><CaretRightIcon weight="regular" aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" /><span aria-current="page" className="py-3">{product.name}</span></li>
         </ol>
       </nav>
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] lg:gap-12">
-        <Gallery key={product.slug} images={product.images} name={product.name} />
+        <Gallery key={product.slug} images={product.images} name={product.name} slug={product.slug} />
         <div className="min-w-0 lg:sticky lg:top-24">
           <Suspense fallback={<BuyBoxSkeleton />}><BuyBox product={product} /></Suspense>
         </div>

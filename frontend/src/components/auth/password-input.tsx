@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ComponentProps } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { EyeIcon, EyeSlashIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -30,7 +30,7 @@ export function PasswordInput({
         disabled={props.disabled}
         onClick={() => setVisible((value) => !value)}
       >
-        {visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+        {visible ? <EyeSlashIcon weight="fill" aria-hidden="true" /> : <EyeIcon weight="regular" aria-hidden="true" />}
       </Button>
     </div>
   );

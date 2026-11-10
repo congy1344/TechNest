@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Search, X } from "lucide-react";
+import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api/client";
@@ -119,7 +119,7 @@ export function SearchBox() {
         aria-controls={`${id}-form`}
         onClick={() => mobileOpen ? close() : setMobileOpen(true)}
       >
-        <Search aria-hidden="true" />
+        <MagnifyingGlassIcon weight={mobileOpen ? "fill" : "regular"} aria-hidden="true" />
       </Button>
       <form
         id={`${id}-form`}
@@ -145,7 +145,7 @@ export function SearchBox() {
             className="absolute top-0 left-0 size-11 rounded-lg text-muted-foreground transition-none"
             aria-label="Tìm kiếm sản phẩm"
           >
-            <Search aria-hidden="true" />
+            <MagnifyingGlassIcon weight="regular" aria-hidden="true" />
           </Button>
           <Input
             ref={input}
@@ -176,7 +176,7 @@ export function SearchBox() {
             aria-label="Đóng tìm kiếm"
             onClick={close}
           >
-            <X aria-hidden="true" />
+            <XIcon weight="regular" aria-hidden="true" />
           </Button>
         </div>
         {expanded && (

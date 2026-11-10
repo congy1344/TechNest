@@ -1,6 +1,6 @@
-import { Suspense } from "react";
+import { Suspense, ViewTransition } from "react";
 import Link from "next/link";
-import { SearchX } from "lucide-react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { ActiveFilters, ClearFilters } from "@/components/catalog/active-filters";
 import { FilterPanel } from "@/components/catalog/filter-panel";
 import { Pagination } from "@/components/catalog/pagination";
@@ -57,7 +57,7 @@ async function ProductListing({ searchParams }: ProductsPageProps) {
             <ActiveFilters facets={facets} categories={categories} />
             {products.items.length > 0 ? <ProductGrid products={products.items} /> : (
               <div role="status" className="flex min-h-80 flex-col items-center justify-center rounded-2xl border px-6 py-12 text-center">
-                <SearchX aria-hidden="true" className="mb-6 size-10 text-muted-foreground" />
+                <MagnifyingGlassIcon weight="duotone" aria-hidden="true" className="mb-6 size-10 text-muted-foreground" />
                 <h2 className="text-xl font-semibold">Không tìm thấy sản phẩm phù hợp</h2>
                 <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">Thử xóa bớt bộ lọc hoặc thay đổi từ khóa để tìm thêm sản phẩm.</p>
                 <ClearFilters />
@@ -72,5 +72,11 @@ async function ProductListing({ searchParams }: ProductsPageProps) {
 }
 
 export default function ProductsPage(props: ProductsPageProps) {
-  return <Suspense fallback={<Loading />}><ProductListing {...props} /></Suspense>;
+  return (
+    <Suspense fallback={<Loading />}>
+      <ViewTransition enter="products-reveal" default="none">
+        <ProductListing {...props} />
+      </ViewTransition>
+    </Suspense>
+  );
 }
