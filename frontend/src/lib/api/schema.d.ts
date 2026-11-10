@@ -213,6 +213,7 @@ export interface components {
             /** Format: int64 */
             compareAtPrice: number | null;
             inStock: boolean;
+            hasPriceRange: boolean;
         };
         ProductPage: {
             items: components["schemas"]["ProductCard"][];

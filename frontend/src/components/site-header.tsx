@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { LogOut, UserRound } from "lucide-react";
+import { User } from "lucide-react";
 import { SearchBox } from "@/components/search/search-box";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -35,24 +35,23 @@ export function SiteHeader() {
           TechNest
         </Link>
         <SearchBox />
-        <div className="flex min-w-0 items-center gap-1 md:ml-auto md:gap-2">
+        <div className="ml-auto flex min-w-0 shrink-0 items-center gap-2">
           <ThemeToggle />
-          <nav aria-label="Tài khoản" className="flex h-11 w-24 shrink-0 items-center justify-end gap-2 sm:w-56">
+          <nav aria-label="Tài khoản" className="flex h-11 min-w-0 items-center justify-end gap-2 sm:max-w-56">
             {status === "loading" ? (
-              <div role="status" className="flex h-11 w-full items-center gap-2">
+              <div role="status" className="flex h-11 w-11 items-center gap-2 sm:w-56">
                 <span className="sr-only">Đang tải tài khoản…</span>
                 <span aria-hidden="true" className="h-6 min-w-0 flex-1 rounded-full bg-muted" />
                 <span aria-hidden="true" className="h-11 w-11 rounded-full bg-muted sm:w-24" />
               </div>
             ) : status === "authenticated" && user ? (
               <>
-                <Link href="/account" className="flex h-11 min-w-11 flex-1 items-center justify-center text-sm text-accent-foreground underline-offset-4 hover:underline focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:min-w-0 sm:justify-end">
-                  <UserRound aria-hidden="true" className="size-4 sm:hidden" />
-                  <span className="sr-only sm:not-sr-only sm:truncate">{user.fullName}</span>
+                <Link href="/account" aria-label={user.fullName} className="flex h-11 min-w-11 flex-1 items-center justify-center text-sm text-accent-foreground underline-offset-4 hover:underline focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:min-w-0 sm:justify-end">
+                  <User aria-hidden="true" className="size-4 sm:hidden" />
+                  <span className="hidden sm:block sm:truncate">{user.fullName}</span>
                 </Link>
-                <Button type="button" variant="outline" disabled={pending} onClick={onLogout} className="h-11 w-11 rounded-full transition-[transform,opacity] duration-(--duration-fast) ease-(--ease-out-soft) motion-reduce:transform-none motion-reduce:transition-none sm:w-24" aria-busy={pending}>
-                  <LogOut aria-hidden="true" className="sm:hidden" />
-                  <span className="sr-only sm:not-sr-only">{pending ? "Đang xử lý…" : "Đăng xuất"}</span>
+                <Button type="button" variant="outline" disabled={pending} onClick={onLogout} aria-label="Đăng xuất" className="hidden h-11 rounded-full transition-[transform,opacity] duration-(--duration-fast) ease-(--ease-out-soft) motion-reduce:transform-none motion-reduce:transition-none sm:inline-flex sm:w-24" aria-busy={pending}>
+                  {pending ? "Đang xử lý…" : "Đăng xuất"}
                 </Button>
               </>
             ) : (
