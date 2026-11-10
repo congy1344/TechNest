@@ -20,11 +20,13 @@ public class AuthService {
 
 	private final UserRepository users;
 	private final PasswordEncoder passwords;
+	private final LoginAttemptService loginAttempts;
 	private final String dummyPasswordHash;
 
-	public AuthService(UserRepository users, PasswordEncoder passwords) {
+	public AuthService(UserRepository users, PasswordEncoder passwords, LoginAttemptService loginAttempts) {
 		this.users = users;
 		this.passwords = passwords;
+		this.loginAttempts = loginAttempts;
 		this.dummyPasswordHash = passwords.encode("unused-account-password");
 	}
 
@@ -45,14 +47,18 @@ public class AuthService {
 	}
 
 	@Transactional(readOnly = true)
-	public User authenticate(LoginRequest request) {
+	public User authenticate(LoginRequest request, String clientIp) {
+		String key = request.email() + "|" + clientIp;
+		loginAttempts.check(key);
 		validatePasswordBytes(request.password());
 		User user = users.findByEmail(request.email()).orElse(null);
 		// Check a hash even for unknown emails to avoid a fast account-existence signal.
 		boolean matches = passwords.matches(request.password(), user == null ? dummyPasswordHash : user.getPasswordHash());
 		if (user == null || !matches) {
+			loginAttempts.onFailure(key);
 			throw new ApiException(HttpStatus.UNAUTHORIZED, "Email hoặc mật khẩu không đúng");
 		}
+		loginAttempts.onSuccess(key);
 		return user;
 	}
 

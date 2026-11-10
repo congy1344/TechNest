@@ -1,6 +1,7 @@
 package com.technest.config;
 
 import java.io.IOException;
+import java.time.Clock;
 
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
@@ -23,6 +24,11 @@ import tools.jackson.databind.json.JsonMapper;
 
 @Configuration
 public class SecurityConfig {
+
+	@Bean
+	Clock clock() {
+		return Clock.systemUTC();
+	}
 
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, JsonMapper mapper) throws Exception {

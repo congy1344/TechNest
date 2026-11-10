@@ -8,6 +8,7 @@ import com.technest.auth.AuthDtos.RegisterRequest;
 import com.technest.common.ApiException;
 import com.technest.user.User;
 import com.technest.user.UserResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
@@ -45,8 +46,9 @@ public class AuthController {
 	}
 
 	@PostMapping("/login")
-	public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
-		User user = auth.authenticate(request);
+	public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest servletRequest) {
+		// ponytail: Next proxy IP here; enable server.forward-headers-strategy with a trusted proxy at deployment.
+		User user = auth.authenticate(request, servletRequest.getRemoteAddr());
 		return response(user, refreshTokens.issue(user), HttpStatus.OK);
 	}
 
