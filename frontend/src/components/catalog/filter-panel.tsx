@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, type FormEvent } from "react";
-import { SlidersHorizontal, X } from "lucide-react";
+import { SlidersHorizontalIcon, XIcon } from "@phosphor-icons/react";
 import { FacetValues } from "@/components/catalog/facet-values";
 import { useCatalogNavigation } from "@/components/catalog/product-grid";
 import { Button } from "@/components/ui/button";
@@ -92,12 +92,12 @@ export function FilterPanel({ facets, mobile = false }: { facets: components["sc
   return (
     <div className="lg:hidden">
       <Sheet>
-        <SheetTrigger render={<Button variant="outline" className={`h-11 rounded-full px-4 ${buttonMotion}`} />}><SlidersHorizontal aria-hidden="true" />Bộ lọc</SheetTrigger>
+        <SheetTrigger render={<Button variant="outline" className={`h-11 rounded-full px-4 ${buttonMotion}`} />}><SlidersHorizontalIcon weight="regular" aria-hidden="true" />Bộ lọc</SheetTrigger>
         <SheetContent side="bottom" showCloseButton={false} className="max-h-[85dvh] gap-0 rounded-t-2xl transition-[transform,opacity] duration-(--duration-slow) ease-(--ease-out-soft) motion-reduce:transform-none motion-reduce:transition-none">
           <SheetHeader className="relative shrink-0 border-b pr-16">
             <SheetTitle>Bộ lọc sản phẩm</SheetTitle>
             <SheetDescription>Chọn thương hiệu, khoảng giá và thông số.</SheetDescription>
-            <SheetClose render={<Button variant="ghost" className={`absolute top-3 right-3 size-11 rounded-full ${buttonMotion}`} />} aria-label="Đóng bộ lọc"><X aria-hidden="true" /></SheetClose>
+            <SheetClose render={<Button variant="ghost" className={`absolute top-3 right-3 size-11 rounded-full ${buttonMotion}`} />} aria-label="Đóng bộ lọc"><XIcon weight="regular" aria-hidden="true" /></SheetClose>
           </SheetHeader>
           <div className="overflow-y-auto p-4 pb-8"><FilterFields facets={facets} /></div>
         </SheetContent>

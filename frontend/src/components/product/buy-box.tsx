@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ShoppingBag } from "lucide-react";
+import { HandbagIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -50,7 +50,7 @@ export function BuyBox({ product }: { product: components["schemas"]["ProductDet
             {current.stock === 0 ? "Hết hàng" : current.stock <= 5 ? `Chỉ còn ${current.stock}` : "Còn hàng"}
           </p>
           <Button type="button" disabled={current.stock === 0} onClick={() => toast("Giỏ hàng sẽ có ở phiên bản tới")} className="h-11 w-full gap-2 rounded-full transition-none">
-            <ShoppingBag aria-hidden="true" />
+            <HandbagIcon weight="regular" aria-hidden="true" />
             Thêm vào giỏ
           </Button>
         </>

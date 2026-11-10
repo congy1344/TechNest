@@ -124,7 +124,49 @@
   --sidebar-ring: #7FB0FF;
 }
 
+::view-transition {
+  pointer-events: none;
+}
+
+/* Keep the header live while the image or product listing animates. */
+::view-transition-old(root) {
+  display: none;
+}
+
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(.product-image) {
+  animation-duration: var(--duration-slow);
+  animation-timing-function: var(--ease-out-soft);
+}
+
+::view-transition-old(.products-placeholder) {
+  animation: products-fade var(--duration-fast) var(--ease-out-soft) both reverse;
+}
+
+::view-transition-new(.products-reveal) {
+  animation: products-fade var(--duration-base) var(--ease-out-soft) both;
+}
+
+@keyframes products-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition,
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+    transition: none !important;
+  }
+
   *,
   *::before,
   *::after {

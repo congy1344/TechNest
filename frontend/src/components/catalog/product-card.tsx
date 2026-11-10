@@ -1,3 +1,4 @@
+import { ViewTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
@@ -11,10 +12,14 @@ export function ProductCard({ product, priority = false }: { product: components
     : null;
 
   return (
-    <Link href={`/products/${product.slug}`} className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
+    <Link href={`/products/${product.slug}`} prefetch={true} className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
       <div className="relative aspect-square overflow-hidden bg-muted">
-        {/* Decorative: the product name is already the link's text, so an alt would be read twice. */}
-        <Image src={product.thumbnailUrl} alt="" fill sizes="(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) 33vw, (max-width: 1279px) 25vw, 288px" priority={priority} className={`object-cover transition-transform duration-(--duration-base) ease-(--ease-out-soft) motion-safe:group-hover:scale-[1.03] motion-reduce:transition-none ${product.inStock ? "" : "opacity-40"}`} />
+        <ViewTransition name={`product-image-${product.slug}`} share="product-image" default="none">
+          <div className="relative size-full">
+            {/* Decorative: the product name is already the link's text, so an alt would be read twice. */}
+            <Image src={product.thumbnailUrl} alt="" fill sizes="(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) 33vw, (max-width: 1279px) 25vw, 288px" priority={priority} className={`object-cover transition-transform duration-(--duration-base) ease-(--ease-out-soft) motion-safe:group-hover:scale-[1.03] motion-reduce:transition-none ${product.inStock ? "" : "opacity-40"}`} />
+          </div>
+        </ViewTransition>
         {discount !== null && <Badge className="absolute top-3 left-3 rounded-full bg-accent px-3 py-1 text-accent-foreground transition-none">-{discount}%</Badge>}
         {!product.inStock && <Badge className="absolute right-3 bottom-3 rounded-full bg-background px-3 py-1 text-foreground transition-none">Hết hàng</Badge>}
       </div>

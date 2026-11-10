@@ -46,11 +46,21 @@ Nguồn tham khảo: skill `ui-ux-pro-max` (nhóm E-commerce / E-commerce Luxury
 - Đổ bóng gần như không dùng; thẻ phân tách bằng viền `border`. Chỉ popover và dialog có bóng nhẹ.
 - Vùng bấm tối thiểu 44×44px.
 
+## Icon
+
+- Dùng **Phosphor** (`@phosphor-icons/react`), tên export có hậu tố `Icon`. Server Component import từ `@phosphor-icons/react/ssr`; Client Component import từ `@phosphor-icons/react`.
+- Mặc định `weight="regular"`; trạng thái chọn hoặc active dùng `weight="fill"`; ô danh mục và trạng thái rỗng dùng `weight="duotone"`.
+- Cỡ chuẩn: 20px khi đi cùng chữ, 24px khi đứng riêng. Khi thay icon trong giao diện hiện có, giữ cỡ hiển thị tương đương (kể cả icon nhỏ và minh họa trạng thái rỗng); vùng bấm vẫn tối thiểu 44×44px.
+- Icon trang trí có `aria-hidden="true"`. Nút chỉ có icon phải có tên truy cập bằng tiếng Việt (`aria-label`).
+
 ## Chuyển động
 
 - Thời lượng: 150ms (hover, nhấn), 250ms (mở menu, đổi biến thể), 400ms (chuyển trang, drawer giỏ hàng).
 - Easing: `cubic-bezier(0.2, 0.8, 0.2, 1)`.
-- Chỉ animate `transform` và `opacity`. Khi `prefers-reduced-motion` thì tắt chuyển động không thiết yếu.
+- Token dùng chung: CSS `--duration-fast/base/slow`, `--ease-out-soft`; Motion dùng `durations = { fast: 0.15, base: 0.25, slow: 0.4 }` (giây) và `easeOutSoft = [0.2, 0.8, 0.2, 1]` từ `src/lib/motion.ts`.
+- Dùng `ViewTransition` import từ `react` cho điều hướng và reveal khi Suspense tải xong: ảnh thẻ sản phẩm và ảnh đầu gallery dùng chung `product-image-<slug>`; danh sách `/products` crossfade từ skeleton sang nội dung. Chỉ đặt tên cho vùng ảnh, tránh phần tử tương tác; không bọc chuyển trang trong layout. Cặp ảnh cần có mặt trong cùng transition, nên thẻ sản phẩm dùng `prefetch={true}` và dữ liệu chi tiết có `use cache` (stale/revalidate 30 giây, expire 5 phút) để ảnh có thể được prefetch với `partialPrefetching`.
+- Dùng **Motion** (`motion/react`) cho enter/exit/layout trong trang, như thêm/xóa dòng giỏ (`AnimatePresence` + `layout`), badge và drawer.
+- Chỉ animate `transform` và `opacity`. Khi `prefers-reduced-motion: reduce`, tắt mọi animation/transition trên `::view-transition-*`; với Motion dùng `useReducedMotion` hoặc `MotionConfig reducedMotion="user"` và bỏ chuyển động không thiết yếu (kể cả opacity nếu cần).
 
 ## Thành phần đặc trưng (làm ở các phần sau)
 

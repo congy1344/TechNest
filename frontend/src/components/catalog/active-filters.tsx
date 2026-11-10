@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { XIcon } from "@phosphor-icons/react";
 import { useCatalogNavigation } from "@/components/catalog/product-grid";
 import { Button } from "@/components/ui/button";
 import type { components } from "@/lib/api/schema";
@@ -22,7 +22,7 @@ export function ActiveFilters({ facets, categories }: { facets: components["sche
 
   return (
     <div aria-label="Bộ lọc đang áp dụng" className="flex flex-wrap gap-2">
-      {chips.map((chip) => <Button key={chip.key} type="button" variant="ghost" aria-label={`Xóa bộ lọc ${chip.label}`} onClick={() => updateFilters(chip.patch)} className="min-h-11 max-w-full rounded-full bg-accent px-3 text-accent-foreground transition-none motion-reduce:transform-none"><span className="truncate">{chip.label}</span><X aria-hidden="true" /></Button>)}
+      {chips.map((chip) => <Button key={chip.key} type="button" variant="ghost" aria-label={`Xóa bộ lọc ${chip.label}`} onClick={() => updateFilters(chip.patch)} className="min-h-11 max-w-full rounded-full bg-accent px-3 text-accent-foreground transition-none motion-reduce:transform-none"><span className="truncate">{chip.label}</span><XIcon weight="regular" aria-hidden="true" /></Button>)}
       <Button type="button" variant="ghost" onClick={() => updateFilters(parseFilters(new URLSearchParams()))} className="min-h-11 rounded-full px-4 transition-none motion-reduce:transform-none">Xóa tất cả</Button>
     </div>
   );

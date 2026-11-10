@@ -1,17 +1,17 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Cable, CreditCard, Headphones, Laptop, ShieldCheck, Smartphone, Watch } from "lucide-react";
+import { ArrowUpRightIcon, PlugIcon, CreditCardIcon, HeadphonesIcon, LaptopIcon, ShieldCheckIcon, DeviceMobileIcon, WatchIcon } from "@phosphor-icons/react/ssr";
 import { ProductGrid, ProductGridSkeleton } from "@/components/catalog/product-grid";
 import { Skeleton } from "@/components/ui/skeleton";
 import { serverApi } from "@/lib/api/server";
 import type { components } from "@/lib/api/schema";
 
 const categoryIcons = {
-  laptop: Laptop,
-  "dien-thoai": Smartphone,
-  "tai-nghe": Headphones,
-  "dong-ho": Watch,
-  "phu-kien": Cable,
+  laptop: LaptopIcon,
+  "dien-thoai": DeviceMobileIcon,
+  "tai-nghe": HeadphonesIcon,
+  "dong-ho": WatchIcon,
+  "phu-kien": PlugIcon,
 };
 
 async function Categories() {
@@ -21,10 +21,10 @@ async function Categories() {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {data.map((category) => {
-        const Icon = categoryIcons[category.slug as keyof typeof categoryIcons] ?? Cable;
+        const Icon = categoryIcons[category.slug as keyof typeof categoryIcons] ?? PlugIcon;
         return (
           <Link key={category.slug} href={`/products?category=${encodeURIComponent(category.slug)}`} className="flex min-h-36 flex-col items-start gap-4 rounded-2xl border bg-card p-5 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-            <Icon aria-hidden="true" className="size-6 text-accent-foreground" />
+            <Icon weight="duotone" aria-hidden="true" className="size-6 text-accent-foreground" />
             <div>
               <h3 className="font-semibold">{category.name}</h3>
               <p className="mt-1 text-sm text-muted-foreground">{category.productCount} sản phẩm</p>
@@ -56,16 +56,16 @@ export default function Home() {
           <h1 id="hero-title" className="max-w-xl text-[40px] leading-[1.1] font-bold tracking-tight md:text-[56px]">Công nghệ chính hãng. Giá minh bạch.</h1>
           <p className="mt-6 max-w-md leading-relaxed text-muted-foreground">Tìm thiết bị phù hợp cho công việc, kết nối và những điều bạn yêu thích.</p>
           <Link href="/products" className="mt-8 inline-flex min-h-11 items-center gap-4 rounded-full bg-primary px-6 font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-            Khám phá <ArrowUpRight aria-hidden="true" className="size-5" />
+            Khám phá <ArrowUpRightIcon weight="regular" aria-hidden="true" className="size-5" />
           </Link>
         </div>
         <div className="flex flex-col justify-center rounded-2xl border bg-card p-8">
-          <CreditCard aria-hidden="true" className="mb-6 size-6 text-accent-foreground" />
+          <CreditCardIcon weight="regular" aria-hidden="true" className="mb-6 size-6 text-accent-foreground" />
           <h2 className="text-2xl font-semibold tracking-tight">Trả góp 0%</h2>
           <p className="mt-2 text-sm text-muted-foreground">Dễ dàng sở hữu thiết bị bạn cần.</p>
         </div>
         <div className="flex flex-col justify-center rounded-2xl border bg-card p-8">
-          <ShieldCheck aria-hidden="true" className="mb-6 size-6 text-accent-foreground" />
+          <ShieldCheckIcon weight="regular" aria-hidden="true" className="mb-6 size-6 text-accent-foreground" />
           <h2 className="text-2xl font-semibold tracking-tight">Bảo hành 24 tháng</h2>
           <p className="mt-2 text-sm text-muted-foreground">An tâm đồng hành, từ ngày đầu tiên.</p>
         </div>
@@ -79,7 +79,7 @@ export default function Home() {
       <section aria-labelledby="new-title" className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2 id="new-title" className="text-2xl font-bold tracking-tight md:text-[32px]">Mới về</h2>
-          <Link href="/products?sort=newest" className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium text-accent-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">Xem tất cả <ArrowUpRight aria-hidden="true" className="size-4" /></Link>
+          <Link href="/products?sort=newest" className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium text-accent-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">Xem tất cả <ArrowUpRightIcon weight="regular" aria-hidden="true" className="size-4" /></Link>
         </div>
         <Suspense fallback={<ProductGridSkeleton count={8} />}>
           <NewArrivals />
