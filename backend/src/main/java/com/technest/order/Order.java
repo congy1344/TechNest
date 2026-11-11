@@ -19,6 +19,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import org.springframework.http.HttpStatus;
@@ -96,6 +97,7 @@ public class Order {
 	private Instant cancelledAt;
 
 	@OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
+	@OrderBy("id")
 	private List<OrderItem> items = new ArrayList<>();
 
 	protected Order() {
