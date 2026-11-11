@@ -54,7 +54,7 @@ public class CartService {
 	@Transactional
 	public Cart setQuantity(long userId, long variantId, int quantity) {
 		validateQuantity(quantity);
-		lockCart(userId);
+		lockUser(userId);
 		int stock = stock(variantId)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy sản phẩm"));
 		if (stock == 0) {
@@ -73,7 +73,7 @@ public class CartService {
 
 	@Transactional
 	public Cart remove(long userId, long variantId) {
-		lockCart(userId);
+		lockUser(userId);
 		jdbcClient.sql("delete from cart_items where user_id = :userId and variant_id = :variantId")
 				.param("userId", userId).param("variantId", variantId).update();
 		return get(userId);
@@ -82,7 +82,7 @@ public class CartService {
 	@Transactional
 	public Cart merge(long userId, List<CartLine> lines) {
 		lines.forEach(line -> validateQuantity(line.quantity()));
-		lockCart(userId);
+		lockUser(userId);
 		for (CartLine line : lines) {
 			Optional<Integer> stock = stock(line.variantId());
 			if (stock.isEmpty() || stock.get() == 0) {
@@ -121,7 +121,7 @@ public class CartService {
 
 	@Transactional
 	public void clear(long userId) {
-		lockCart(userId);
+		lockUser(userId);
 		jdbcClient.sql("delete from cart_items where user_id = :userId").param("userId", userId).update();
 	}
 
@@ -130,7 +130,8 @@ public class CartService {
 				.param("variantId", variantId).query(Integer.class).optional();
 	}
 
-	private void lockCart(long userId) {
+	@Transactional
+	public void lockUser(long userId) {
 		// Serialize writes per user so concurrent new lines cannot bypass the 50-line limit.
 		jdbcClient.sql("select id from users where id = :userId for update").param("userId", userId)
 				.query(Long.class).optional()

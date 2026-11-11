@@ -1,11 +1,12 @@
 "use client";
 
 import { useId } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { toast } from "sonner";
 import { Button } from "../ui/button";
 import { Separator } from "../ui/separator";
 import type { components } from "../../lib/api/schema";
+import { useAuth } from "../../lib/auth/auth-provider";
 import { formatVnd } from "../../lib/format";
 import { durations, easeOutSoft } from "../../lib/motion";
 
@@ -24,6 +25,7 @@ export function CartSubtotal({ subtotal }: { subtotal: number }) {
 }
 
 export function CartSummary({ cart }: { cart: components["schemas"]["Cart"] }) {
+  const { status } = useAuth();
   const explanationId = useId();
   const explanation = cart.items.length === 0
     ? "Thêm sản phẩm vào giỏ hàng để đặt hàng."
@@ -34,7 +36,11 @@ export function CartSummary({ cart }: { cart: components["schemas"]["Cart"] }) {
       <CartSubtotal subtotal={cart.subtotal} />
       <p className="text-sm text-muted-foreground">Phí vận chuyển: Tính ở bước thanh toán</p>
       <Separator />
-      <Button type="button" disabled={Boolean(explanation)} aria-describedby={explanation ? explanationId : undefined} onClick={() => toast("Thanh toán sẽ có ở phiên bản tới")} className="h-11 w-full rounded-full transition-none">Đặt hàng</Button>
+      {explanation ? (
+        <Button type="button" disabled aria-describedby={explanationId} className="h-11 w-full rounded-full transition-none">Đặt hàng</Button>
+      ) : (
+        <Button nativeButton={false} render={<Link href={status === "guest" ? "/login?next=/checkout" : "/checkout"} />} className="h-11 w-full rounded-full transition-none">Đặt hàng</Button>
+      )}
       {explanation && <p id={explanationId} className="text-sm text-muted-foreground">{explanation}</p>}
     </aside>
   );

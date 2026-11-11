@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -50,9 +51,12 @@ export default function AccountPage() {
                 <dd>{user.role === "ADMIN" ? "Quản trị viên" : "Khách hàng"}</dd>
               </div>
             </dl>
-            <Button type="button" disabled={pending} onClick={onLogout} aria-busy={pending} className="h-11 w-full rounded-full px-6 transition-[transform,opacity] duration-(--duration-fast) ease-(--ease-out-soft) motion-reduce:transform-none motion-reduce:transition-none sm:w-auto">
-              {pending ? "Đang xử lý…" : "Đăng xuất"}
-            </Button>
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <Button nativeButton={false} render={<Link href="/account/orders" />} variant="outline" className="min-h-11 w-full rounded-full px-6 transition-none sm:w-auto">Đơn hàng của tôi</Button>
+              <Button type="button" disabled={pending} onClick={onLogout} aria-busy={pending} className="h-11 w-full rounded-full px-6 transition-[transform,opacity] duration-(--duration-fast) ease-(--ease-out-soft) motion-reduce:transform-none motion-reduce:transition-none sm:w-auto">
+                {pending ? "Đang xử lý…" : "Đăng xuất"}
+              </Button>
+            </div>
           </>
         ) : (
           <div role="status" className="space-y-6">

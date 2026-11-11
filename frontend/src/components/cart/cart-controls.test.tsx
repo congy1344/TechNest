@@ -1,9 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { components } from "../../lib/api/schema";
 import { formatVnd } from "../../lib/format";
 import { CartSummary } from "./cart-summary";
 import { QuantityStepper } from "./quantity-stepper";
+
+const auth = vi.hoisted(() => ({ status: "authenticated" }));
+vi.mock("../../lib/auth/auth-provider", () => ({ useAuth: () => auth }));
 
 type Cart = components["schemas"]["Cart"];
 const item: components["schemas"]["CartItem"] = {
@@ -47,6 +50,8 @@ describe("cart quantity controls", () => {
 describe("cart checkout availability", () => {
   const valid: Cart = { items: [{ ...item, quantity: 1, issue: null }], subtotal: 100000, totalQuantity: 1, hasIssues: false };
 
+  beforeEach(() => { auth.status = "authenticated"; });
+
   test("uses the API subtotal and blocks checkout for stock issues", () => {
     const html = renderToStaticMarkup(<CartSummary cart={{ ...valid, items: [item, ...valid.items], subtotal: 100000, totalQuantity: 4, hasIssues: true }} />);
     expect(html).toContain(formatVnd(100000));
@@ -54,17 +59,33 @@ describe("cart checkout availability", () => {
     expect(html.match(/<button[^>]*>/)?.[0]).toContain('disabled=""');
     expect(html).toContain("Vui lòng giảm số lượng hoặc xóa sản phẩm có cảnh báo");
     expect(html).toContain("aria-describedby=");
+    expect(html).not.toContain("<a ");
   });
 
   test("explains why an empty cart cannot checkout", () => {
     const html = renderToStaticMarkup(<CartSummary cart={{ items: [], subtotal: 0, totalQuantity: 0, hasIssues: false }} />);
     expect(html.match(/<button[^>]*>/)?.[0]).toContain('disabled=""');
     expect(html).toContain("Thêm sản phẩm vào giỏ hàng để đặt hàng.");
+    expect(html).not.toContain("<a ");
   });
 
-  test("enables checkout for a nonempty valid cart", () => {
+  test("links to checkout for an authenticated user with a valid cart", () => {
     const html = renderToStaticMarkup(<CartSummary cart={valid} />);
-    expect(html.match(/<button[^>]*>/)?.[0]).not.toContain('disabled=""');
+    expect(html.match(/<a\s[^>]*>/)?.[0]).toContain('href="/checkout"');
+    expect(html).not.toContain("<button");
     expect(html).toContain("Phí vận chuyển: Tính ở bước thanh toán");
+  });
+
+  test("links guests to login and then checkout", () => {
+    auth.status = "guest";
+    const html = renderToStaticMarkup(<CartSummary cart={valid} />);
+    expect(html.match(/<a\s[^>]*>/)?.[0]).toContain('href="/login?next=/checkout"');
+  });
+
+  test("keeps checkout unavailable to guests when the cart has issues", () => {
+    auth.status = "guest";
+    const html = renderToStaticMarkup(<CartSummary cart={{ ...valid, hasIssues: true }} />);
+    expect(html.match(/<button[^>]*>/)?.[0]).toContain('disabled=""');
+    expect(html).not.toContain("<a ");
   });
 });
