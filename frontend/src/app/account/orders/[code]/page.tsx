@@ -98,9 +98,9 @@ function OrderDetail({ userId, code, placed }: { userId: number; code: string; p
 
   return (
     <div className="space-y-8">
-      {showSuccess && <OrderSuccess />}
+      {showSuccess && detail.status !== "CANCELLED" && <OrderSuccess />}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0 space-y-3"><h1 className="text-[32px] leading-tight font-bold tracking-tight wrap-anywhere md:text-[40px]">Đơn hàng {detail.code}</h1><OrderStatusBadge status={detail.status} /></div>
+        <div className="min-w-0 space-y-3"><h1 className="text-[28px] leading-tight font-bold tracking-tight sm:text-[32px] md:text-[40px]">Đơn hàng <span className="whitespace-nowrap">{detail.code}</span></h1><OrderStatusBadge status={detail.status} /></div>
         {detail.cancellable && <CancelOrderButton code={detail.code} userId={userId} />}
       </div>
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
