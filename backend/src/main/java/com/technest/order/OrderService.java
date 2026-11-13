@@ -1,5 +1,6 @@
 package com.technest.order;
 
+import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -74,6 +75,20 @@ public class OrderService {
 			throw new ApiException(HttpStatus.CONFLICT, "Không thể chuyển đơn hàng sang trạng thái này");
 		}
 		return transition(order, OrderStatus.CANCELLED);
+	}
+
+	@Transactional
+	public int cancelExpired(Instant cutoff) {
+		var ids = jdbcClient.sql("""
+				select id from orders
+				where status = 'PENDING_PAYMENT' and payment_expires_at < :cutoff
+				order by payment_expires_at limit 100 for update skip locked
+				""").param("cutoff", Timestamp.from(cutoff)).query(Long.class).list();
+		for (Long id : ids) {
+			Order order = orders.findById(id).orElseThrow();
+			transition(order, OrderStatus.CANCELLED);
+		}
+		return ids.size();
 	}
 
 	@Transactional

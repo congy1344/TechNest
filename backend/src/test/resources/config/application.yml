@@ -1,6 +1,8 @@
 # Test-only overrides; classpath:config/application.yml layers on top of the main application.yml.
 app:
   vnpay:
+    expiry-job:
+      enabled: false
     tmn-code: TESTCODE
     hash-secret: test-only-vnpay-hash-secret
     pay-url: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
