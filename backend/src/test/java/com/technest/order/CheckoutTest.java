@@ -97,6 +97,7 @@ class CheckoutTest {
 		assertThat(order.note()).isEqualTo(request.note());
 		assertThat(order.createdAt()).isNotNull();
 		assertThat(order.paidAt()).isNull();
+		assertThat(order.paymentExpiresAt()).isNull();
 		assertThat(order.shippedAt()).isNull();
 		assertThat(order.deliveredAt()).isNull();
 		assertThat(order.cancelledAt()).isNull();
@@ -258,13 +259,18 @@ class CheckoutTest {
 	}
 
 	@Test
-	void vnpayNotYetSupported() {
+	void vnpayOrderAwaitsPayment() {
 		put(token, firstVariant, 1);
-		expectProblem(post(token, new PlaceOrderRequest(UUID.randomUUID(), PaymentMethod.VNPAY, ADDRESS, null,
-				PRICE + 30_000L)), 400, "Phương thức thanh toán chưa hỗ trợ");
-		assertThat(stock(firstVariant)).isEqualTo(100);
-		assertThat(cart(token).totalQuantity()).isEqualTo(1);
-		assertThat(orderCount()).isZero();
+		OrderDetail order = post(token, new PlaceOrderRequest(UUID.randomUUID(), PaymentMethod.VNPAY, ADDRESS, null,
+				PRICE + 30_000L)).expectStatus().isCreated().expectBody(OrderDetail.class).returnResult().getResponseBody();
+		assertThat(order).isNotNull();
+		assertThat(order.status()).isEqualTo(OrderStatus.PENDING_PAYMENT);
+		assertThat(order.paymentMethod()).isEqualTo(PaymentMethod.VNPAY);
+		assertThat(order.paymentExpiresAt()).isEqualTo(order.createdAt().plusSeconds(15 * 60));
+		assertThat(order.cancellable()).isTrue();
+		assertThat(stock(firstVariant)).isEqualTo(99);
+		assertThat(cart(token).items()).isEmpty();
+		assertThat(orderCount()).isEqualTo(1);
 	}
 
 	@Test
