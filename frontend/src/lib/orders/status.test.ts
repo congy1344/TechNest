@@ -20,6 +20,7 @@ const order: components["schemas"]["OrderDetail"] = {
   shippedAt: null,
   deliveredAt: null,
   cancelledAt: null,
+  paymentExpiresAt: null,
   cancellable: true,
 };
 
@@ -64,5 +65,29 @@ test("a delivered order preserves timestamps and marks delivery as current", () 
     { label: "Đặt hàng", at: order.createdAt, state: "done" },
     { label: "Đang giao", at: shippedAt, state: "done" },
     { label: "Đã giao", at: deliveredAt, state: "current" },
+  ]);
+});
+
+test("a new VNPay order has four steps with only placement completed", () => {
+  expect(timelineSteps({ ...order, paymentMethod: "VNPAY", status: "PENDING_PAYMENT" })).toEqual([
+    { label: "Đặt hàng", at: order.createdAt, state: "done" },
+    { label: "Đã thanh toán", at: null, state: "upcoming" },
+    { label: "Đang giao", at: null, state: "upcoming" },
+    { label: "Đã giao", at: null, state: "upcoming" },
+  ]);
+});
+
+test("a paid VNPay order completes payment with its timestamp", () => {
+  const paidAt = "2026-11-11T02:05:00Z";
+  const steps = timelineSteps({ ...order, paymentMethod: "VNPAY", status: "PAID", paidAt });
+  expect(steps.map((step) => step.state)).toEqual(["done", "done", "upcoming", "upcoming"]);
+  expect(steps[1]).toEqual({ label: "Đã thanh toán", at: paidAt, state: "done" });
+});
+
+test("a VNPay order cancelled before payment ends with cancellation", () => {
+  const cancelledAt = "2026-11-11T02:20:00Z";
+  expect(timelineSteps({ ...order, paymentMethod: "VNPAY", status: "CANCELLED", cancelledAt, cancellable: false })).toEqual([
+    { label: "Đặt hàng", at: order.createdAt, state: "done" },
+    { label: "Đã hủy", at: cancelledAt, state: "cancelled" },
   ]);
 });

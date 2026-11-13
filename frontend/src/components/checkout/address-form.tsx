@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { MoneyIcon } from "@phosphor-icons/react";
+import { CreditCardIcon, MoneyIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,7 +20,7 @@ type AddressFormProps = {
   defaultAddress: components["schemas"]["ShippingAddress"] | null;
   disabled: boolean;
   pending: boolean;
-  onSubmit(input: CheckoutInput): Promise<unknown>;
+  onSubmit(input: CheckoutInput, paymentMethod: components["schemas"]["PlaceOrderRequest"]["paymentMethod"]): Promise<unknown>;
 };
 
 const fields = [
@@ -32,6 +32,7 @@ const fields = [
 
 export function AddressForm({ defaultAddress, disabled, pending, onSubmit }: AddressFormProps) {
   const submitting = useRef(false);
+  const [paymentMethod, setPaymentMethod] = useState<components["schemas"]["PlaceOrderRequest"]["paymentMethod"]>("COD");
   const { register, control, handleSubmit, setError, clearErrors, formState: { errors, isSubmitting } } = useForm<CheckoutInput>({
     resolver: zodResolver(checkoutSchema),
     // Initialize once: a refreshed summary must not replace the customer's edits.
@@ -44,7 +45,7 @@ export function AddressForm({ defaultAddress, disabled, pending, onSubmit }: Add
     submitting.current = true;
     clearErrors();
     try {
-      await onSubmit(input);
+      await onSubmit(input, paymentMethod);
     } catch (error) {
       if (error instanceof ApiError) {
         for (const field of ["recipientName", "phone", "province", "ward", "addressLine", "note"] as const) {
@@ -102,11 +103,18 @@ export function AddressForm({ defaultAddress, disabled, pending, onSubmit }: Add
       </fieldset>
       <fieldset disabled={disabled || busy} className="min-w-0 space-y-4">
         <legend id="checkout-payment-label" className="mb-4 text-xl font-bold tracking-tight">Phương thức thanh toán</legend>
-        <RadioGroup name="paymentMethod" value="COD" disabled={disabled || busy} aria-labelledby="checkout-payment-label">
+        <RadioGroup name="paymentMethod" value={paymentMethod} onValueChange={(value) => {
+          if (value === "COD" || value === "VNPAY") setPaymentMethod(value);
+        }} disabled={disabled || busy} aria-labelledby="checkout-payment-label">
           <Label htmlFor="checkout-cod" className="flex min-h-11 cursor-pointer gap-3 rounded-lg border border-border p-4 leading-relaxed">
             <RadioGroupItem id="checkout-cod" value="COD" className="after:-inset-4" />
             <MoneyIcon weight="regular" aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
             <span>Thanh toán khi nhận hàng (COD)</span>
+          </Label>
+          <Label htmlFor="checkout-vnpay" className="flex min-h-11 cursor-pointer gap-3 rounded-lg border border-border p-4 leading-relaxed">
+            <RadioGroupItem id="checkout-vnpay" value="VNPAY" className="after:-inset-4" aria-describedby="checkout-vnpay-hint" />
+            <CreditCardIcon weight="regular" aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+            <span className="space-y-1"><span className="block">VNPay</span><span id="checkout-vnpay-hint" className="block text-sm font-normal text-muted-foreground">ATM, QR, thẻ quốc tế</span></span>
           </Label>
         </RadioGroup>
       </fieldset>

@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orders/{code}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orders/{code}/cancel": {
         parameters: {
             query?: never;
@@ -162,6 +178,38 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["transition"];
+        trace?: never;
+    };
+    "/api/payments/vnpay/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["paymentReturn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payments/vnpay/ipn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ipn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/orders/{code}": {
@@ -387,6 +435,8 @@ export interface components {
             deliveredAt: string | null;
             /** Format: date-time */
             cancelledAt: string | null;
+            /** Format: date-time */
+            paymentExpiresAt: string | null;
             cancellable: boolean;
         };
         OrderItem: {
@@ -403,6 +453,9 @@ export interface components {
             quantity: number;
             /** Format: int64 */
             lineTotal: number;
+        };
+        PaymentUrl: {
+            paymentUrl: string;
         };
         CartLine: {
             /** Format: int64 */
@@ -441,6 +494,15 @@ export interface components {
         StatusRequest: {
             /** @enum {string} */
             status: "PENDING_PAYMENT" | "PAID" | "CONFIRMED" | "SHIPPING" | "DELIVERED" | "CANCELLED";
+        };
+        PaymentResult: {
+            orderCode: string;
+            paid: boolean;
+            message: string;
+        };
+        IpnResponse: {
+            RspCode: string;
+            Message: string;
         };
         OrderPage: {
             items: components["schemas"]["OrderSummary"][];
@@ -682,6 +744,28 @@ export interface operations {
             };
         };
     };
+    payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentUrl"];
+                };
+            };
+        };
+    };
     cancel: {
         parameters: {
             query?: never;
@@ -864,6 +948,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
+    paymentReturn: {
+        parameters: {
+            query: {
+                params: {
+                    [key: string]: string;
+                };
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentResult"];
+                };
+            };
+        };
+    };
+    ipn: {
+        parameters: {
+            query: {
+                params: {
+                    [key: string]: string;
+                };
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IpnResponse"];
                 };
             };
         };

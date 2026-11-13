@@ -20,6 +20,7 @@ export function timelineSteps(order: OrderDetail): {
 }[] {
   const steps: ReturnType<typeof timelineSteps> = [
     { label: "Đặt hàng", at: order.createdAt, state: "done" },
+    ...(order.paymentMethod === "VNPAY" ? [{ label: "Đã thanh toán", at: order.paidAt, state: order.paidAt ? "done" as const : "upcoming" as const }] : []),
     { label: "Đang giao", at: order.shippedAt, state: order.status === "SHIPPING" ? "current" : order.shippedAt ? "done" : "upcoming" },
     { label: "Đã giao", at: order.deliveredAt, state: order.status === "DELIVERED" ? "current" : "upcoming" },
   ];

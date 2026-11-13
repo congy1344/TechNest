@@ -10,6 +10,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { CancelOrderButton } from "@/components/orders/cancel-order-button";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { OrderTimeline } from "@/components/orders/order-timeline";
+import { PayNow } from "@/components/orders/pay-now";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api/client";
@@ -105,6 +106,7 @@ function OrderDetail({ userId, code, placed }: { userId: number; code: string; p
       </div>
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-8">
+          {detail.status === "PENDING_PAYMENT" && <PayNow key={`${detail.code}:${detail.paymentExpiresAt}`} code={detail.code} paymentExpiresAt={detail.paymentExpiresAt} onRefresh={() => order.refetch()} />}
           <section aria-labelledby="timeline-title" className="space-y-6 rounded-2xl border border-border bg-card p-6 text-card-foreground">
             <h2 id="timeline-title" className="text-xl font-bold tracking-tight">Tiến trình đơn hàng</h2>
             <OrderTimeline order={detail} />
