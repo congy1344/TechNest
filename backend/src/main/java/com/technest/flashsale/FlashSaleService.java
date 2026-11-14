@@ -1,0 +1,142 @@
+package com.technest.flashsale;
+
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import com.technest.common.ApiException;
+import com.technest.flashsale.FlashSaleDtos.ActiveItem;
+import com.technest.flashsale.FlashSaleDtos.CreateFlashSale;
+import com.technest.flashsale.FlashSaleDtos.CreateFlashSaleItem;
+import com.technest.flashsale.FlashSaleDtos.FlashSale;
+import com.technest.flashsale.FlashSaleDtos.FlashSaleItem;
+import com.technest.flashsale.FlashSaleDtos.FlashSaleStatus;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional(readOnly = true)
+public class FlashSaleService {
+
+	private final JdbcClient jdbcClient;
+	private final Clock clock;
+
+	public FlashSaleService(JdbcClient jdbcClient, Clock clock) {
+		this.jdbcClient = jdbcClient;
+		this.clock = clock;
+	}
+
+	@Transactional
+	public FlashSale create(CreateFlashSale request) {
+		if (!request.endsAt().isAfter(request.startsAt())) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Thời gian kết thúc phải sau thời gian bắt đầu");
+		}
+		if (Duration.between(request.startsAt(), request.endsAt()).compareTo(Duration.ofDays(7)) > 0) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Flash sale chỉ được kéo dài tối đa 7 ngày");
+		}
+		List<Long> variantIds = request.items().stream().map(CreateFlashSaleItem::variantId).distinct().sorted().toList();
+		if (variantIds.size() != request.items().size()) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Mỗi biến thể chỉ được xuất hiện một lần trong chiến dịch");
+		}
+		// Lock shared variants in a fixed order before checking overlap, including concurrent admin requests.
+		Map<Long, Variant> variants = jdbcClient.sql("""
+				select id, price, stock from product_variants where id in (:ids) order by id for update
+				""").param("ids", variantIds)
+				.query((rs, row) -> new Variant(rs.getLong("id"), rs.getLong("price"), rs.getInt("stock"))).list()
+				.stream().collect(Collectors.toMap(Variant::id, Function.identity()));
+		if (variants.size() != variantIds.size()) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Không tìm thấy biến thể sản phẩm");
+		}
+		for (CreateFlashSaleItem item : request.items()) {
+			Variant variant = variants.get(item.variantId());
+			if (item.salePrice() >= variant.price()) {
+				throw new ApiException(HttpStatus.BAD_REQUEST, "Giá flash sale phải thấp hơn giá gốc của biến thể");
+			}
+			if (item.quota() > variant.stock()) {
+				throw new ApiException(HttpStatus.BAD_REQUEST, "Số suất flash sale không được vượt quá tồn kho hiện tại");
+			}
+		}
+		boolean overlaps = jdbcClient.sql("""
+				select exists (
+					select 1 from flash_sale_items i join flash_sales s on s.id = i.flash_sale_id
+					where i.variant_id in (:ids) and s.starts_at < :endsAt and s.ends_at > :startsAt
+				)
+				""").param("ids", variantIds).param("startsAt", Timestamp.from(request.startsAt()))
+				.param("endsAt", Timestamp.from(request.endsAt())).query(Boolean.class).single();
+		if (overlaps) {
+			throw new ApiException(HttpStatus.CONFLICT, "Biến thể đã tham gia flash sale có khung giờ chồng nhau");
+		}
+		Instant now = clock.instant();
+		if (!request.endsAt().isAfter(now)) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Thời gian kết thúc phải sau thời điểm tạo chiến dịch");
+		}
+		long id = jdbcClient.sql("""
+				insert into flash_sales (name, starts_at, ends_at) values (:name, :startsAt, :endsAt) returning id
+				""").param("name", request.name()).param("startsAt", Timestamp.from(request.startsAt()))
+				.param("endsAt", Timestamp.from(request.endsAt())).query(Long.class).single();
+		for (CreateFlashSaleItem item : request.items()) {
+			jdbcClient.sql("""
+					insert into flash_sale_items (flash_sale_id, variant_id, sale_price, quota, per_user_limit)
+					values (:saleId, :variantId, :salePrice, :quota, :perUserLimit)
+					""").param("saleId", id).param("variantId", item.variantId()).param("salePrice", item.salePrice())
+					.param("quota", item.quota()).param("perUserLimit", item.perUserLimit()).update();
+		}
+		return new FlashSale(id, request.name(), request.startsAt(), request.endsAt(), status(request.startsAt(), now), items(id));
+	}
+
+	public List<FlashSale> listCurrent() {
+		Instant now = clock.instant();
+		return jdbcClient.sql("""
+				select id, name, starts_at, ends_at from flash_sales
+				where ends_at > :now and starts_at <= :upcomingUntil order by starts_at, id
+				""").param("now", Timestamp.from(now)).param("upcomingUntil", Timestamp.from(now.plus(Duration.ofHours(24))))
+				.query((rs, row) -> new FlashSale(rs.getLong("id"), rs.getString("name"),
+						rs.getTimestamp("starts_at").toInstant(), rs.getTimestamp("ends_at").toInstant(),
+						status(rs.getTimestamp("starts_at").toInstant(), now), items(rs.getLong("id")))).list();
+	}
+
+	public ActiveItem findActiveItem(long itemId, Instant now) {
+		return jdbcClient.sql("""
+				select i.id, i.variant_id, i.sale_price, v.price, i.quota, i.sold, i.per_user_limit, s.starts_at, s.ends_at
+				from flash_sale_items i join flash_sales s on s.id = i.flash_sale_id
+				join product_variants v on v.id = i.variant_id where i.id = :id
+				""").param("id", itemId).query((rs, row) -> {
+					if (now.isBefore(rs.getTimestamp("starts_at").toInstant())
+							|| !now.isBefore(rs.getTimestamp("ends_at").toInstant())) {
+						throw new ApiException(HttpStatus.CONFLICT, "Flash sale chưa bắt đầu hoặc đã kết thúc");
+					}
+					return new ActiveItem(rs.getLong("id"), rs.getLong("variant_id"), rs.getLong("sale_price"),
+							rs.getLong("price"), rs.getInt("quota"), rs.getInt("sold"), rs.getInt("per_user_limit"));
+				}).optional()
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy sản phẩm flash sale"));
+	}
+
+	private List<FlashSaleItem> items(long saleId) {
+		return jdbcClient.sql("""
+				select i.id, i.variant_id, p.slug, p.name as product_name, v.name as variant_name,
+				       v.price, i.sale_price, i.quota, i.sold, i.per_user_limit,
+				       (select image.url from product_images image where image.product_id = p.id
+				        order by image.position, image.id limit 1) as thumbnail_url
+				from flash_sale_items i join product_variants v on v.id = i.variant_id
+				join products p on p.id = v.product_id where i.flash_sale_id = :id order by i.id
+				""").param("id", saleId).query((rs, row) -> new FlashSaleItem(rs.getLong("id"), rs.getLong("variant_id"),
+						rs.getString("slug"), rs.getString("product_name"), rs.getString("variant_name"),
+						rs.getString("thumbnail_url"), rs.getLong("price"), rs.getLong("sale_price"),
+						rs.getInt("quota"), rs.getInt("sold"), rs.getInt("per_user_limit"))).list();
+	}
+
+	private FlashSaleStatus status(Instant startsAt, Instant now) {
+		return startsAt.isAfter(now) ? FlashSaleStatus.UPCOMING : FlashSaleStatus.ACTIVE;
+	}
+
+	private record Variant(long id, long price, int stock) {
+	}
+
+}
