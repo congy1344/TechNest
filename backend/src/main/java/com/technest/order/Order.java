@@ -87,6 +87,12 @@ public class Order {
 	@Column(name = "paid_at")
 	private Instant paidAt;
 
+	@Column(name = "payment_expires_at")
+	private Instant paymentExpiresAt;
+
+	@Column(name = "payment_transaction_no", length = 20)
+	private String paymentTransactionNo;
+
 	@Column(name = "shipped_at")
 	private Instant shippedAt;
 
@@ -105,7 +111,7 @@ public class Order {
 
 	public Order(String code, User user, OrderStatus status, PaymentMethod paymentMethod, long subtotal,
 			long shippingFee, String recipientName, String phone, String province, String ward, String addressLine,
-			String note, UUID clientRequestId, Instant createdAt) {
+			String note, UUID clientRequestId, Instant createdAt, Instant paymentExpiresAt) {
 		this.code = code;
 		this.user = user;
 		this.status = status;
@@ -121,6 +127,7 @@ public class Order {
 		this.note = note;
 		this.clientRequestId = clientRequestId;
 		this.createdAt = createdAt;
+		this.paymentExpiresAt = paymentExpiresAt;
 	}
 
 	public void transitionTo(OrderStatus target, Instant now) {
@@ -135,6 +142,11 @@ public class Order {
 			case CANCELLED -> cancelledAt = now;
 			default -> { }
 		}
+	}
+
+	public void markPaid(String transactionNo, Instant now) {
+		transitionTo(OrderStatus.PAID, now);
+		paymentTransactionNo = transactionNo;
 	}
 
 	public void addItem(OrderItem item) {
@@ -212,6 +224,14 @@ public class Order {
 
 	public Instant getPaidAt() {
 		return paidAt;
+	}
+
+	public Instant getPaymentExpiresAt() {
+		return paymentExpiresAt;
+	}
+
+	public String getPaymentTransactionNo() {
+		return paymentTransactionNo;
 	}
 
 	public Instant getShippedAt() {

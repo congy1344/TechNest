@@ -1,6 +1,8 @@
 package com.technest.order;
 
+import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 
@@ -21,6 +23,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import static com.technest.order.OrderDtos.PAYMENT_TTL;
 import static com.technest.order.OrderDtos.SHIPPING_FEE;
 
 @Service
@@ -75,6 +78,20 @@ public class OrderService {
 	}
 
 	@Transactional
+	public int cancelExpired(Instant cutoff) {
+		var ids = jdbcClient.sql("""
+				select id from orders
+				where status = 'PENDING_PAYMENT' and payment_expires_at < :cutoff
+				order by payment_expires_at limit 100 for update skip locked
+				""").param("cutoff", Timestamp.from(cutoff)).query(Long.class).list();
+		for (Long id : ids) {
+			Order order = orders.findById(id).orElseThrow();
+			transition(order, OrderStatus.CANCELLED);
+		}
+		return ids.size();
+	}
+
+	@Transactional
 	public OrderDetail adminTransition(String code, OrderStatus target) {
 		if (target != OrderStatus.SHIPPING && target != OrderStatus.DELIVERED && target != OrderStatus.CANCELLED) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "Trạng thái không hợp lệ");
@@ -108,9 +125,6 @@ public class OrderService {
 		if (existing.isPresent()) {
 			return new PlaceResult(OrderDtos.detail(existing.get()), false);
 		}
-		if (request.paymentMethod() != PaymentMethod.COD) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "Phương thức thanh toán chưa hỗ trợ");
-		}
 		Cart cart = carts.get(userId);
 		if (cart.items().isEmpty()) {
 			throw new ApiException(HttpStatus.CONFLICT, "Giỏ hàng đang trống");
@@ -130,10 +144,13 @@ public class OrderService {
 			}
 		}
 		ShippingAddress address = request.shippingAddress();
-		Order order = new Order(OrderCodes.next(), users.getReferenceById(userId), OrderStatus.CONFIRMED,
-				PaymentMethod.COD, cart.subtotal(), SHIPPING_FEE, address.recipientName(), address.phone(),
+		Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
+		boolean vnpay = request.paymentMethod() == PaymentMethod.VNPAY;
+		Order order = new Order(OrderCodes.next(), users.getReferenceById(userId),
+				vnpay ? OrderStatus.PENDING_PAYMENT : OrderStatus.CONFIRMED,
+				request.paymentMethod(), cart.subtotal(), SHIPPING_FEE, address.recipientName(), address.phone(),
 				address.province(), address.ward(), address.addressLine(), request.note(), request.clientRequestId(),
-				clock.instant().truncatedTo(ChronoUnit.MICROS));
+				now, vnpay ? now.plus(PAYMENT_TTL) : null);
 		for (CartItem item : cart.items()) {
 			order.addItem(new OrderItem(item.variantId(), item.productSlug(), item.productName(), item.variantName(),
 					item.sku(), item.thumbnailUrl(), item.price(), item.quantity()));

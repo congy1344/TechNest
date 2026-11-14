@@ -4,6 +4,9 @@ import com.technest.order.OrderDtos.CheckoutSummary;
 import com.technest.order.OrderDtos.OrderDetail;
 import com.technest.order.OrderDtos.OrderPage;
 import com.technest.order.OrderDtos.PlaceOrderRequest;
+import com.technest.payment.PaymentDtos.PaymentUrl;
+import com.technest.payment.VnpayService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.PositiveOrZero;
 import org.springframework.http.ResponseEntity;
@@ -20,9 +23,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class OrderController {
 
 	private final OrderService orders;
+	private final VnpayService vnpay;
 
-	public OrderController(OrderService orders) {
+	public OrderController(OrderService orders, VnpayService vnpay) {
 		this.orders = orders;
+		this.vnpay = vnpay;
 	}
 
 	@GetMapping("/api/checkout")
@@ -51,6 +56,11 @@ public class OrderController {
 	@PostMapping("/api/orders/{code}/cancel")
 	public OrderDetail cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable String code) {
 		return orders.cancel(Long.parseLong(jwt.getSubject()), code);
+	}
+
+	@PostMapping("/api/orders/{code}/payment")
+	public PaymentUrl payment(@AuthenticationPrincipal Jwt jwt, @PathVariable String code, HttpServletRequest request) {
+		return new PaymentUrl(vnpay.paymentUrl(Long.parseLong(jwt.getSubject()), code, request.getRemoteAddr()));
 	}
 
 }

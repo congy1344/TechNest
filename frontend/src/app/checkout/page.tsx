@@ -40,13 +40,16 @@ function Checkout({ userId }: { userId: number }) {
     staleTime: 0,
   });
   const placeOrder = useMutation({
-    mutationFn: async ({ note, ...shippingAddress }: CheckoutInput) => {
+    mutationFn: async ({ input: { note, ...shippingAddress }, paymentMethod }: {
+      input: CheckoutInput;
+      paymentMethod: components["schemas"]["PlaceOrderRequest"]["paymentMethod"];
+    }) => {
       if (!summary.data || summary.isFetching || summary.data.cart.hasIssues || !summary.data.cart.items.length) {
         throw new Error("Không thể đặt hàng. Vui lòng kiểm tra lại giỏ hàng.");
       }
       const body: components["schemas"]["PlaceOrderRequest"] = {
         clientRequestId,
-        paymentMethod: "COD",
+        paymentMethod,
         shippingAddress,
         note: note || null,
         expectedTotal: summary.data.total,
@@ -61,6 +64,17 @@ function Checkout({ userId }: { userId: number }) {
         items: [], subtotal: 0, totalQuantity: 0, hasIssues: false,
       });
       await queryClient.invalidateQueries({ queryKey: cartKey });
+      if (order.paymentMethod === "VNPAY") {
+        try {
+          const { data, error, response } = await api.POST("/api/orders/{code}/payment", { params: { path: { code: order.code } } });
+          if (!response.ok || !data) throw new ApiError(response.status, error);
+          window.location.assign(data.paymentUrl);
+        } catch {
+          toast.error("Không tạo được link thanh toán, bạn có thể thử lại trong đơn hàng");
+          router.replace(`/account/orders/${encodeURIComponent(order.code)}`);
+        }
+        return;
+      }
       router.replace(`/account/orders/${encodeURIComponent(order.code)}?placed=1`);
     },
     onError: async (error) => {
@@ -103,7 +117,7 @@ function Checkout({ userId }: { userId: number }) {
       <div hidden={empty} className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 lg:sticky lg:top-28 lg:col-start-2 lg:row-start-1"><OrderSummary summary={summary.data} /></div>
         <div hidden={hasIssues} className="min-w-0 lg:col-start-1 lg:row-start-1">
-          <AddressForm defaultAddress={summary.data.defaultAddress} disabled={empty || hasIssues || summary.isFetching || pending} pending={pending} onSubmit={(input) => placeOrder.mutateAsync(input)} />
+          <AddressForm defaultAddress={summary.data.defaultAddress} disabled={empty || hasIssues || summary.isFetching || pending} pending={pending} onSubmit={(input, paymentMethod) => placeOrder.mutateAsync({ input, paymentMethod })} />
         </div>
       </div>
     </>

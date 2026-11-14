@@ -1,5 +1,6 @@
 package com.technest.order;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -16,6 +17,7 @@ import jakarta.validation.constraints.Size;
 public final class OrderDtos {
 
 	public static final long SHIPPING_FEE = 30_000L;
+	public static final Duration PAYMENT_TTL = Duration.ofMinutes(15);
 
 	private OrderDtos() {
 	}
@@ -55,7 +57,8 @@ public final class OrderDtos {
 			long subtotal, long shippingFee, long total, ShippingAddress shippingAddress,
 			@Schema(nullable = true) String note, Instant createdAt, @Schema(nullable = true) Instant paidAt,
 			@Schema(nullable = true) Instant shippedAt, @Schema(nullable = true) Instant deliveredAt,
-			@Schema(nullable = true) Instant cancelledAt, boolean cancellable) {
+			@Schema(nullable = true) Instant cancelledAt, @Schema(nullable = true) Instant paymentExpiresAt,
+			boolean cancellable) {
 	}
 
 	public record OrderSummary(String code, OrderStatus status, long total, int itemCount,
@@ -74,7 +77,7 @@ public final class OrderDtos {
 		return new OrderDetail(order.getCode(), order.getStatus(), order.getPaymentMethod(), items,
 				order.getSubtotal(), order.getShippingFee(), order.getTotal(), address(order), order.getNote(),
 				order.getCreatedAt(), order.getPaidAt(), order.getShippedAt(), order.getDeliveredAt(),
-				order.getCancelledAt(), order.getStatus().customerCancellable());
+				order.getCancelledAt(), order.getPaymentExpiresAt(), order.getStatus().customerCancellable());
 	}
 
 	static ShippingAddress address(Order order) {

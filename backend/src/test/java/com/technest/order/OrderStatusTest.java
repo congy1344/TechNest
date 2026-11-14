@@ -68,8 +68,13 @@ class OrderStatusTest {
 		assertThat(cancelled.getPaidAt()).isNull();
 
 		Order paid = order(OrderStatus.PENDING_PAYMENT);
-		paid.transitionTo(OrderStatus.PAID, now);
+		paid.markPaid("123456789", now);
 		assertThat(paid.getStatus()).isEqualTo(OrderStatus.PAID);
+		assertThat(paid.getPaidAt()).isEqualTo(now);
+		assertThat(paid.getPaymentTransactionNo()).isEqualTo("123456789");
+		assertThatThrownBy(() -> paid.markPaid("987654321", now.plusSeconds(60)))
+				.isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getStatus().value()).isEqualTo(409));
+		assertThat(paid.getPaymentTransactionNo()).isEqualTo("123456789");
 		assertThat(paid.getPaidAt()).isEqualTo(now);
 	}
 
@@ -94,7 +99,7 @@ class OrderStatusTest {
 		User user = new User("customer@example.com", "Khách hàng", "password-hash", Role.CUSTOMER);
 		return new Order("TN23456789", user, status, PaymentMethod.COD, 100_000, 30_000,
 				"Nguyễn Văn An", "0912345678", "Hà Nội", "Ba Đình", "12 Nguyễn Thái Học", null,
-				UUID.randomUUID(), Instant.parse("2026-11-11T02:00:00Z"));
+				UUID.randomUUID(), Instant.parse("2026-11-11T02:00:00Z"), null);
 	}
 
 }
