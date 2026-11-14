@@ -20,8 +20,9 @@ function cheapest(variants: Variant[]): Variant | undefined {
   );
 }
 
-export function initialVariant(variants: Variant[], sku: string | null): Variant {
-  return variants.find((variant) => variant.sku === sku)
+export function initialVariant(variants: Variant[], selection: string | null): Variant {
+  return variants.find((variant) => String(variant.id) === selection)
+    ?? variants.find((variant) => variant.sku === selection)
     ?? cheapest(variants.filter((variant) => variant.stock > 0))
     ?? variants[0];
 }

@@ -45,6 +45,11 @@ describe("catalog variants", () => {
     expect(initialVariant(variants, silver512.sku)).toBe(silver512);
   });
 
+  test("selects the variant ID linked from a flash sale", () => {
+    expect(initialVariant(variants, String(silver512.id))).toBe(silver512);
+    expect(initialVariant([{ ...silver256, sku: String(silver512.id) }, silver512], String(silver512.id))).toBe(silver512);
+  });
+
   test("marks a non-existent attribute combination as unavailable", () => {
     expect(isCombinationAvailable(variants, black256, "storage", "512GB")).toBe(false);
   });
