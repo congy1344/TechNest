@@ -46,7 +46,14 @@ public final class OrderDtos {
 			@Schema(nullable = true)
 			@Size(max = 500, message = "Ghi chú tối đa 500 ký tự") String note,
 			@NotNull(message = "Vui lòng gửi tổng tiền đơn hàng")
-			@PositiveOrZero(message = "Tổng tiền đơn hàng không hợp lệ") Long expectedTotal) {
+			@PositiveOrZero(message = "Tổng tiền đơn hàng không hợp lệ") Long expectedTotal,
+			@Schema(nullable = true) Long flashSaleItemId,
+			@Schema(nullable = true) Integer quantity) {
+
+		public PlaceOrderRequest(UUID clientRequestId, PaymentMethod paymentMethod, ShippingAddress shippingAddress,
+				String note, Long expectedTotal) {
+			this(clientRequestId, paymentMethod, shippingAddress, note, expectedTotal, null, null);
+		}
 	}
 
 	public record OrderItem(long variantId, String productSlug, String productName, String variantName, String sku,

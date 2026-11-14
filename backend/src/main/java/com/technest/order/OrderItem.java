@@ -1,5 +1,6 @@
 package com.technest.order;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -24,6 +25,10 @@ public class OrderItem {
 
 	@Column(name = "variant_id", nullable = false)
 	private long variantId;
+
+	@Schema(nullable = true)
+	@Column(name = "flash_sale_item_id")
+	private Long flashSaleItemId;
 
 	@Column(name = "product_slug", nullable = false, length = 160)
 	private String productSlug;
@@ -50,8 +55,9 @@ public class OrderItem {
 	}
 
 	public OrderItem(long variantId, String productSlug, String productName, String variantName, String sku,
-			String thumbnailUrl, long unitPrice, int quantity) {
+			String thumbnailUrl, long unitPrice, int quantity, Long flashSaleItemId) {
 		this.variantId = variantId;
+		this.flashSaleItemId = flashSaleItemId;
 		this.productSlug = productSlug;
 		this.productName = productName;
 		this.variantName = variantName;
@@ -71,6 +77,10 @@ public class OrderItem {
 
 	public long getVariantId() {
 		return variantId;
+	}
+
+	public Long getFlashSaleItemId() {
+		return flashSaleItemId;
 	}
 
 	public String getProductSlug() {

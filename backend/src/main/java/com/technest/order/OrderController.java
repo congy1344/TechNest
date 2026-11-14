@@ -6,6 +6,7 @@ import com.technest.order.OrderDtos.OrderPage;
 import com.technest.order.OrderDtos.PlaceOrderRequest;
 import com.technest.payment.PaymentDtos.PaymentUrl;
 import com.technest.payment.VnpayService;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -31,8 +32,10 @@ public class OrderController {
 	}
 
 	@GetMapping("/api/checkout")
-	public CheckoutSummary checkoutSummary(@AuthenticationPrincipal Jwt jwt) {
-		return orders.checkoutSummary(Long.parseLong(jwt.getSubject()));
+	public CheckoutSummary checkoutSummary(@AuthenticationPrincipal Jwt jwt,
+			@RequestParam(required = false) @Schema(nullable = true) Long flashSaleItemId,
+			@RequestParam(required = false) @Schema(nullable = true) Integer quantity) {
+		return orders.checkoutSummary(Long.parseLong(jwt.getSubject()), flashSaleItemId, quantity);
 	}
 
 	@PostMapping("/api/orders")
