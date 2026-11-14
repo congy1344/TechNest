@@ -150,6 +150,11 @@ public class OrderService {
 		}
 		ActiveItem flashItem = request.flashSaleItemId() == null ? null
 				: activeFlashItem(request.flashSaleItemId(), request.quantity());
+		if (flashItem != null && flashItem.sold() + request.quantity() > flashItem.quota()) {
+			// Fast path: once sold out, reject without queueing on the hot flash_sale_items row lock.
+			// The conditional update in reserveFlash stays the real guard.
+			throw new ApiException(HttpStatus.CONFLICT, "Đã hết suất flash sale");
+		}
 		Cart cart = flashItem == null ? carts.get(userId) : flashCart(userId, flashItem, request.quantity());
 		if (cart.items().isEmpty()) {
 			throw new ApiException(HttpStatus.CONFLICT, "Giỏ hàng đang trống");
@@ -159,17 +164,6 @@ public class OrderService {
 		}
 		if (request.expectedTotal() != cart.subtotal() + SHIPPING_FEE) {
 			throw new ApiException(HttpStatus.CONFLICT, "Giá sản phẩm vừa thay đổi, vui lòng xem lại đơn hàng");
-		}
-		if (flashItem != null) {
-			reserveFlash(userId, flashItem, request.quantity());
-		}
-		for (CartItem item : cart.items().stream().sorted(Comparator.comparingLong(CartItem::variantId)).toList()) {
-			int updated = jdbcClient.sql("""
-					update product_variants set stock = stock - :qty where id = :id and stock >= :qty
-					""").param("qty", item.quantity()).param("id", item.variantId()).update();
-			if (updated != 1) {
-				throw new ApiException(HttpStatus.CONFLICT, flashItem == null ? STOCK_MESSAGE : "Sản phẩm đã hết hàng");
-			}
 		}
 		ShippingAddress address = request.shippingAddress();
 		Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
@@ -183,9 +177,22 @@ public class OrderService {
 			order.addItem(new OrderItem(item.variantId(), item.productSlug(), item.productName(), item.variantName(),
 					item.sku(), item.thumbnailUrl(), item.price(), item.quantity(), request.flashSaleItemId()));
 		}
-		orders.save(order);
 		if (flashItem == null) {
 			carts.clear(userId);
+		}
+		orders.saveAndFlush(order);
+		// Contended rows (flash quota, variant stock) are locked last so their locks are held only until commit;
+		// a failed conditional update rolls back the order inserted above.
+		if (flashItem != null) {
+			reserveFlash(userId, flashItem, request.quantity());
+		}
+		for (CartItem item : cart.items().stream().sorted(Comparator.comparingLong(CartItem::variantId)).toList()) {
+			int updated = jdbcClient.sql("""
+					update product_variants set stock = stock - :qty where id = :id and stock >= :qty
+					""").param("qty", item.quantity()).param("id", item.variantId()).update();
+			if (updated != 1) {
+				throw new ApiException(HttpStatus.CONFLICT, flashItem == null ? STOCK_MESSAGE : "Sản phẩm đã hết hàng");
+			}
 		}
 		return new PlaceResult(OrderDtos.detail(order), true);
 	}
