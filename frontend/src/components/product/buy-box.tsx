@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { HandbagIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { QuantityStepper } from "@/components/cart/quantity-stepper";
+import { FlashSaleBox } from "@/components/flash-sale/flash-sale-box";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -14,6 +15,7 @@ import { initialVariant, type Variant } from "@/lib/catalog/variants";
 import { formatVnd } from "@/lib/format";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { useCart } from "@/lib/cart/cart-provider";
+import { findFlashItem, useFlashSales, type FlashSale, type FlashSaleItem } from "@/lib/flash-sale/use-flash-sales";
 
 export function BuyBox({ product }: { product: components["schemas"]["ProductDetail"] }) {
   const router = useRouter();
@@ -22,6 +24,15 @@ export function BuyBox({ product }: { product: components["schemas"]["ProductDet
   const current = initialVariant(product.variants, searchParams.get("variant"));
   const { add } = useCart();
   const { status } = useAuth();
+  const { data: sales } = useFlashSales();
+  const flashItem = findFlashItem(sales, current?.id ?? 0);
+  const sale = sales?.find((sale) => sale.items.some((item) => item.id === flashItem?.id));
+  const [lastOffer, setLastOffer] = useState<{ sale: FlashSale; item: FlashSaleItem } | null>(null);
+  // Keep the ended offer visible when the public listing drops it at expiry.
+  if (sale && flashItem && (lastOffer?.item !== flashItem || lastOffer.sale !== sale)) {
+    setLastOffer({ sale, item: flashItem });
+  }
+  const offer = lastOffer?.item.variantId === current?.id ? lastOffer : null;
   const [selection, setSelection] = useState({ variantId: current?.id, quantity: 1 });
   const [pending, setPending] = useState(false);
   const submitting = useRef(false);
@@ -71,6 +82,7 @@ export function BuyBox({ product }: { product: components["schemas"]["ProductDet
           </div>
           <Separator />
           <VariantPicker variants={product.variants} current={current} onSelect={selectVariant} />
+          {offer && <FlashSaleBox key={offer.item.id} sale={offer.sale} item={offer.item} />}
           <Separator />
           <p role="status" className={`text-sm font-medium ${current.stock > 0 ? "text-success" : "text-destructive"}`}>
             {current.stock === 0 ? "Hết hàng" : current.stock <= 5 ? `Chỉ còn ${current.stock}` : "Còn hàng"}

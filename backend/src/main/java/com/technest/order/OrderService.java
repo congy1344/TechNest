@@ -5,11 +5,16 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
+import java.util.List;
 
 import com.technest.cart.CartDtos.Cart;
+import com.technest.cart.CartDtos.CartIssue;
 import com.technest.cart.CartDtos.CartItem;
+import com.technest.cart.CartDtos.CartLine;
 import com.technest.cart.CartService;
 import com.technest.common.ApiException;
+import com.technest.flashsale.FlashSaleDtos.ActiveItem;
+import com.technest.flashsale.FlashSaleService;
 import com.technest.order.OrderDtos.CheckoutSummary;
 import com.technest.order.OrderDtos.OrderDetail;
 import com.technest.order.OrderDtos.OrderPage;
@@ -33,22 +38,25 @@ public class OrderService {
 	private static final String STOCK_MESSAGE = "Một số sản phẩm không đủ hàng, vui lòng kiểm tra lại giỏ";
 
 	private final CartService carts;
+	private final FlashSaleService flashSales;
 	private final OrderRepository orders;
 	private final UserRepository users;
 	private final JdbcClient jdbcClient;
 	private final Clock clock;
 
-	public OrderService(CartService carts, OrderRepository orders, UserRepository users, JdbcClient jdbcClient,
-			Clock clock) {
+	public OrderService(CartService carts, FlashSaleService flashSales, OrderRepository orders, UserRepository users,
+			JdbcClient jdbcClient, Clock clock) {
 		this.carts = carts;
+		this.flashSales = flashSales;
 		this.orders = orders;
 		this.users = users;
 		this.jdbcClient = jdbcClient;
 		this.clock = clock;
 	}
 
-	public CheckoutSummary checkoutSummary(long userId) {
-		Cart cart = carts.get(userId);
+	public CheckoutSummary checkoutSummary(long userId, Long flashSaleItemId, Integer quantity) {
+		Cart cart = flashSaleItemId == null ? carts.get(userId)
+				: flashCart(userId, activeFlashItem(flashSaleItemId, quantity), quantity);
 		ShippingAddress defaultAddress = orders.findFirstByUserIdOrderByCreatedAtDescIdDesc(userId)
 				.map(OrderDtos::address).orElse(null);
 		return new CheckoutSummary(cart, SHIPPING_FEE, cart.subtotal() + SHIPPING_FEE, defaultAddress);
@@ -84,8 +92,11 @@ public class OrderService {
 				where status = 'PENDING_PAYMENT' and payment_expires_at < :cutoff
 				order by payment_expires_at limit 100 for update skip locked
 				""").param("cutoff", Timestamp.from(cutoff)).query(Long.class).list();
-		for (Long id : ids) {
-			Order order = orders.findById(id).orElseThrow();
+		var expiring = ids.stream().map(id -> orders.findById(id).orElseThrow()).toList();
+		// Acquire every flash buyer's lock before restoring any counters in this batch.
+		expiring.stream().filter(order -> order.getItems().stream().anyMatch(item -> item.getFlashSaleItemId() != null))
+				.map(order -> order.getUser().getId()).distinct().sorted().forEach(carts::lockUser);
+		for (Order order : expiring) {
 			transition(order, OrderStatus.CANCELLED);
 		}
 		return ids.size();
@@ -110,7 +121,19 @@ public class OrderService {
 		order.transitionTo(target, clock.instant());
 		orders.saveAndFlush(order);
 		if (target == OrderStatus.CANCELLED) {
+			if (order.getItems().stream().anyMatch(item -> item.getFlashSaleItemId() != null)) {
+				carts.lockUser(order.getUser().getId());
+			}
 			for (OrderItem item : order.getItems().stream().sorted(Comparator.comparingLong(OrderItem::getVariantId)).toList()) {
+				if (item.getFlashSaleItemId() != null) {
+					jdbcClient.sql("""
+							update flash_sale_usages set quantity = quantity - :qty
+							where flash_sale_item_id = :id and user_id = :userId
+							""").param("qty", item.getQuantity()).param("id", item.getFlashSaleItemId())
+							.param("userId", order.getUser().getId()).update();
+					jdbcClient.sql("update flash_sale_items set sold = sold - :qty where id = :id")
+							.param("qty", item.getQuantity()).param("id", item.getFlashSaleItemId()).update();
+				}
 				jdbcClient.sql("update product_variants set stock = stock + :qty where id = :id")
 						.param("qty", item.getQuantity()).param("id", item.getVariantId()).update();
 			}
@@ -125,23 +148,22 @@ public class OrderService {
 		if (existing.isPresent()) {
 			return new PlaceResult(OrderDtos.detail(existing.get()), false);
 		}
-		Cart cart = carts.get(userId);
+		ActiveItem flashItem = request.flashSaleItemId() == null ? null
+				: activeFlashItem(request.flashSaleItemId(), request.quantity());
+		if (flashItem != null && flashItem.sold() + request.quantity() > flashItem.quota()) {
+			// Fast path: once sold out, reject without queueing on the hot flash_sale_items row lock.
+			// The conditional update in reserveFlash stays the real guard.
+			throw new ApiException(HttpStatus.CONFLICT, "Đã hết suất flash sale");
+		}
+		Cart cart = flashItem == null ? carts.get(userId) : flashCart(userId, flashItem, request.quantity());
 		if (cart.items().isEmpty()) {
 			throw new ApiException(HttpStatus.CONFLICT, "Giỏ hàng đang trống");
 		}
-		if (cart.hasIssues()) {
+		if (flashItem == null && cart.hasIssues()) {
 			throw new ApiException(HttpStatus.CONFLICT, STOCK_MESSAGE);
 		}
 		if (request.expectedTotal() != cart.subtotal() + SHIPPING_FEE) {
 			throw new ApiException(HttpStatus.CONFLICT, "Giá sản phẩm vừa thay đổi, vui lòng xem lại đơn hàng");
-		}
-		for (CartItem item : cart.items().stream().sorted(Comparator.comparingLong(CartItem::variantId)).toList()) {
-			int updated = jdbcClient.sql("""
-					update product_variants set stock = stock - :qty where id = :id and stock >= :qty
-					""").param("qty", item.quantity()).param("id", item.variantId()).update();
-			if (updated != 1) {
-				throw new ApiException(HttpStatus.CONFLICT, STOCK_MESSAGE);
-			}
 		}
 		ShippingAddress address = request.shippingAddress();
 		Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
@@ -153,11 +175,75 @@ public class OrderService {
 				now, vnpay ? now.plus(PAYMENT_TTL) : null);
 		for (CartItem item : cart.items()) {
 			order.addItem(new OrderItem(item.variantId(), item.productSlug(), item.productName(), item.variantName(),
-					item.sku(), item.thumbnailUrl(), item.price(), item.quantity()));
+					item.sku(), item.thumbnailUrl(), item.price(), item.quantity(), request.flashSaleItemId()));
 		}
-		orders.save(order);
-		carts.clear(userId);
+		if (flashItem == null) {
+			carts.clear(userId);
+		}
+		orders.saveAndFlush(order);
+		// Contended rows (flash quota, variant stock) are locked last so their locks are held only until commit;
+		// a failed conditional update rolls back the order inserted above.
+		if (flashItem != null) {
+			reserveFlash(userId, flashItem, request.quantity());
+		}
+		for (CartItem item : cart.items().stream().sorted(Comparator.comparingLong(CartItem::variantId)).toList()) {
+			int updated = jdbcClient.sql("""
+					update product_variants set stock = stock - :qty where id = :id and stock >= :qty
+					""").param("qty", item.quantity()).param("id", item.variantId()).update();
+			if (updated != 1) {
+				throw new ApiException(HttpStatus.CONFLICT, flashItem == null ? STOCK_MESSAGE : "Sản phẩm đã hết hàng");
+			}
+		}
 		return new PlaceResult(OrderDtos.detail(order), true);
+	}
+
+	private ActiveItem activeFlashItem(long itemId, Integer quantity) {
+		if (quantity == null || quantity < 1) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Số lượng phải từ 1 trở lên");
+		}
+		ActiveItem item = flashSales.findActiveItem(itemId, clock.instant());
+		if (quantity > item.perUserLimit()) {
+			throw new ApiException(HttpStatus.CONFLICT, limitMessage(item));
+		}
+		return item;
+	}
+
+	private Cart flashCart(long userId, ActiveItem sale, int quantity) {
+		CartItem variant = carts.preview(List.of(new CartLine(sale.variantId(), quantity))).items().getFirst();
+		int used = jdbcClient.sql("""
+				select quantity from flash_sale_usages where flash_sale_item_id = :id and user_id = :userId
+				""").param("id", sale.itemId()).param("userId", userId).query(Integer.class).optional().orElse(0);
+		int maxQuantity = Math.max(0, Math.min(sale.perUserLimit() - used,
+				Math.min(sale.quota() - sale.sold(), variant.stock())));
+		CartIssue issue = maxQuantity == 0 ? CartIssue.OUT_OF_STOCK
+				: quantity > maxQuantity ? CartIssue.INSUFFICIENT_STOCK : null;
+		CartItem item = new CartItem(variant.variantId(), variant.sku(), variant.productSlug(), variant.productName(),
+				variant.variantName(), variant.thumbnailUrl(), sale.salePrice(), sale.originalPrice(), quantity,
+				variant.stock(), maxQuantity, issue);
+		return new Cart(List.of(item), sale.salePrice() * quantity, quantity, issue != null);
+	}
+
+	private void reserveFlash(long userId, ActiveItem item, int quantity) {
+		int usage = jdbcClient.sql("""
+				insert into flash_sale_usages (flash_sale_item_id, user_id, quantity) values (:id, :userId, :q)
+				on conflict (flash_sale_item_id, user_id) do update
+				set quantity = flash_sale_usages.quantity + excluded.quantity
+				where flash_sale_usages.quantity + excluded.quantity <= :limit
+				""").param("id", item.itemId()).param("userId", userId).param("q", quantity)
+				.param("limit", item.perUserLimit()).update();
+		if (usage != 1) {
+			throw new ApiException(HttpStatus.CONFLICT, limitMessage(item));
+		}
+		int quota = jdbcClient.sql("""
+				update flash_sale_items set sold = sold + :q where id = :id and sold + :q <= quota
+				""").param("q", quantity).param("id", item.itemId()).update();
+		if (quota != 1) {
+			throw new ApiException(HttpStatus.CONFLICT, "Đã hết suất flash sale");
+		}
+	}
+
+	private String limitMessage(ActiveItem item) {
+		return "Bạn chỉ được mua tối đa " + item.perUserLimit() + " sản phẩm trong flash sale này";
 	}
 
 	public record PlaceResult(OrderDetail order, boolean created) {

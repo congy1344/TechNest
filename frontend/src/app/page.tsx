@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowUpRightIcon, PlugIcon, CreditCardIcon, HeadphonesIcon, LaptopIcon, ShieldCheckIcon, DeviceMobileIcon, WatchIcon } from "@phosphor-icons/react/ssr";
 import { ProductGrid, ProductGridSkeleton } from "@/components/catalog/product-grid";
+import { FlashSaleSection } from "@/components/flash-sale/flash-sale-section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { serverApi } from "@/lib/api/server";
 import type { components } from "@/lib/api/schema";
@@ -70,6 +71,7 @@ export default function Home() {
           <p className="mt-2 text-sm text-muted-foreground">An tâm đồng hành, từ ngày đầu tiên.</p>
         </div>
       </section>
+      <Suspense fallback={null}><FlashSaleSection /></Suspense>
       <section aria-labelledby="categories-title" className="space-y-6">
         <h2 id="categories-title" className="text-2xl font-bold tracking-tight md:text-[32px]">Khám phá danh mục</h2>
         <Suspense fallback={<div aria-label="Đang tải danh mục" role="status" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-40 rounded-2xl motion-reduce:animate-none" />)}</div>}>

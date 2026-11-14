@@ -164,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/flash-sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/orders/{code}/status": {
         parameters: {
             query?: never;
@@ -324,6 +340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/flash-sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/catalog/categories": {
         parameters: {
             query?: never;
@@ -402,6 +434,10 @@ export interface components {
             note: string | null;
             /** Format: int64 */
             expectedTotal: number;
+            /** Format: int64 */
+            flashSaleItemId: number | null;
+            /** Format: int32 */
+            quantity: number | null;
         };
         ShippingAddress: {
             recipientName: string;
@@ -490,6 +526,56 @@ export interface components {
             /** Format: email */
             email: string;
             password: string;
+        };
+        CreateFlashSale: {
+            name: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            items: components["schemas"]["CreateFlashSaleItem"][];
+        };
+        CreateFlashSaleItem: {
+            /** Format: int64 */
+            variantId: number;
+            /** Format: int64 */
+            salePrice: number;
+            /** Format: int32 */
+            quota: number;
+            /** Format: int32 */
+            perUserLimit: number;
+        };
+        FlashSale: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "UPCOMING";
+            items: components["schemas"]["FlashSaleItem"][];
+        };
+        FlashSaleItem: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            variantId: number;
+            productSlug: string;
+            productName: string;
+            variantName: string;
+            thumbnailUrl: string | null;
+            /** Format: int64 */
+            originalPrice: number;
+            /** Format: int64 */
+            salePrice: number;
+            /** Format: int32 */
+            quota: number;
+            /** Format: int32 */
+            sold: number;
+            /** Format: int32 */
+            perUserLimit: number;
         };
         StatusRequest: {
             /** @enum {string} */
@@ -926,6 +1012,30 @@ export interface operations {
             };
         };
     };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFlashSale"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlashSale"];
+                };
+            };
+        };
+    };
     transition: {
         parameters: {
             query?: never;
@@ -1044,7 +1154,10 @@ export interface operations {
     };
     checkoutSummary: {
         parameters: {
-            query?: never;
+            query?: {
+                flashSaleItemId?: number | null;
+                quantity?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1147,6 +1260,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Facets"];
+                };
+            };
+        };
+    };
+    list_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FlashSale"][];
                 };
             };
         };
