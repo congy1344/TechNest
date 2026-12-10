@@ -1,9 +1,12 @@
 package com.technest.flashsale;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -11,6 +14,10 @@ import java.util.stream.Collectors;
 
 import com.technest.common.ApiException;
 import com.technest.flashsale.FlashSaleDtos.ActiveItem;
+import com.technest.flashsale.FlashSaleDtos.AdminFlashSale;
+import com.technest.flashsale.FlashSaleDtos.AdminFlashSaleItem;
+import com.technest.flashsale.FlashSaleDtos.AdminFlashSalePage;
+import com.technest.flashsale.FlashSaleDtos.AdminFlashSaleStatus;
 import com.technest.flashsale.FlashSaleDtos.CreateFlashSale;
 import com.technest.flashsale.FlashSaleDtos.CreateFlashSaleItem;
 import com.technest.flashsale.FlashSaleDtos.FlashSale;
@@ -19,11 +26,15 @@ import com.technest.flashsale.FlashSaleDtos.FlashSaleStatus;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
 public class FlashSaleService {
+
+	private static final int ADMIN_PAGE_SIZE = 20;
+	private static final String SALE_COLUMNS = "id, name, starts_at, ends_at";
 
 	private final JdbcClient jdbcClient;
 	private final Clock clock;
@@ -47,11 +58,15 @@ public class FlashSaleService {
 		}
 		// Lock shared variants in a fixed order before checking overlap, including concurrent admin requests.
 		Map<Long, Variant> variants = jdbcClient.sql("""
-				select id, price, stock from product_variants where id in (:ids) order by id for update
+				select id, price, stock from product_variants where id in (:ids) order by id for no key update
 				""").param("ids", variantIds)
 				.query((rs, row) -> new Variant(rs.getLong("id"), rs.getLong("price"), rs.getInt("stock"))).list()
 				.stream().collect(Collectors.toMap(Variant::id, Function.identity()));
-		if (variants.size() != variantIds.size()) {
+		long activeVariants = jdbcClient.sql("""
+				select count(*) from product_variants v join products p on p.id = v.product_id
+				where v.id in (:ids) and not p.archived
+				""").param("ids", variantIds).query(Long.class).single();
+		if (activeVariants != variantIds.size()) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "Không tìm thấy biến thể sản phẩm");
 		}
 		for (CreateFlashSaleItem item : request.items()) {
@@ -88,25 +103,66 @@ public class FlashSaleService {
 					""").param("saleId", id).param("variantId", item.variantId()).param("salePrice", item.salePrice())
 					.param("quota", item.quota()).param("perUserLimit", item.perUserLimit()).update();
 		}
-		return new FlashSale(id, request.name(), request.startsAt(), request.endsAt(), status(request.startsAt(), now), items(id));
+		return new FlashSale(id, request.name(), request.startsAt(), request.endsAt(), status(request.startsAt(), now),
+				items(List.of(id)).getOrDefault(id, List.of()).stream().map(AdminFlashSaleItem::item).toList());
 	}
 
 	public List<FlashSale> listCurrent() {
 		Instant now = clock.instant();
-		return jdbcClient.sql("""
+		List<SaleRow> sales = jdbcClient.sql("""
 				select id, name, starts_at, ends_at from flash_sales
 				where ends_at > :now and starts_at <= :upcomingUntil order by starts_at, id
 				""").param("now", Timestamp.from(now)).param("upcomingUntil", Timestamp.from(now.plus(Duration.ofHours(24))))
-				.query((rs, row) -> new FlashSale(rs.getLong("id"), rs.getString("name"),
-						rs.getTimestamp("starts_at").toInstant(), rs.getTimestamp("ends_at").toInstant(),
-						status(rs.getTimestamp("starts_at").toInstant(), now), items(rs.getLong("id")))).list();
+				.query(this::saleRow).list();
+		var items = items(sales.stream().map(SaleRow::id).toList());
+		return sales.stream().map(sale -> new FlashSale(sale.id(), sale.name(), sale.startsAt(), sale.endsAt(),
+				status(sale.startsAt(), now), items.getOrDefault(sale.id(), List.of()).stream()
+						.map(AdminFlashSaleItem::item).toList())).toList();
+	}
+
+	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+	public AdminFlashSalePage listForAdmin(int page, AdminFlashSaleStatus status) {
+		if (page < 0) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Số trang không hợp lệ");
+		}
+		Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
+		String where = switch (status) {
+			case UPCOMING -> " where starts_at > :now";
+			case ACTIVE -> " where starts_at <= :now and ends_at > :now";
+			case ENDED -> " where ends_at <= :now";
+			case null -> "";
+		};
+		long total = jdbcClient.sql("select count(*) from flash_sales" + where)
+				.param("now", Timestamp.from(now)).query(Long.class).single();
+		List<SaleRow> sales = jdbcClient.sql("select " + SALE_COLUMNS + " from flash_sales" + where
+				+ " order by starts_at desc, id desc limit :limit offset :offset")
+				.param("now", Timestamp.from(now)).param("limit", ADMIN_PAGE_SIZE)
+				.param("offset", (long) page * ADMIN_PAGE_SIZE).query(this::saleRow).list();
+		var items = items(sales.stream().map(SaleRow::id).toList());
+		return new AdminFlashSalePage(sales.stream().map(sale -> adminSale(sale, now,
+				items.getOrDefault(sale.id(), List.of()))).toList(), page, (int) ((total + ADMIN_PAGE_SIZE - 1) / ADMIN_PAGE_SIZE));
+	}
+
+	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+	public AdminFlashSale getForAdmin(long id) {
+		SaleRow sale = jdbcClient.sql("select " + SALE_COLUMNS + " from flash_sales where id = :id")
+				.param("id", id).query(this::saleRow).optional().orElseThrow(this::saleNotFound);
+		return adminSale(sale, clock.instant(), items(List.of(id)).getOrDefault(id, List.of()));
+	}
+
+	@Transactional
+	public AdminFlashSale rename(long id, String name) {
+		SaleRow sale = jdbcClient.sql("update flash_sales set name = :name where id = :id returning " + SALE_COLUMNS)
+				.param("id", id).param("name", name.strip()).query(this::saleRow).optional().orElseThrow(this::saleNotFound);
+		return adminSale(sale, clock.instant(), items(List.of(id)).getOrDefault(id, List.of()));
 	}
 
 	public ActiveItem findActiveItem(long itemId, Instant now) {
 		return jdbcClient.sql("""
 				select i.id, i.variant_id, i.sale_price, v.price, i.quota, i.sold, i.per_user_limit, s.starts_at, s.ends_at
 				from flash_sale_items i join flash_sales s on s.id = i.flash_sale_id
-				join product_variants v on v.id = i.variant_id where i.id = :id
+				join product_variants v on v.id = i.variant_id
+				join products p on p.id = v.product_id where i.id = :id and not p.archived
 				""").param("id", itemId).query((rs, row) -> {
 					if (now.isBefore(rs.getTimestamp("starts_at").toInstant())
 							|| !now.isBefore(rs.getTimestamp("ends_at").toInstant())) {
@@ -118,18 +174,42 @@ public class FlashSaleService {
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy sản phẩm flash sale"));
 	}
 
-	private List<FlashSaleItem> items(long saleId) {
+	private Map<Long, List<AdminFlashSaleItem>> items(List<Long> saleIds) {
+		if (saleIds.isEmpty()) {
+			return Map.of();
+		}
 		return jdbcClient.sql("""
-				select i.id, i.variant_id, p.slug, p.name as product_name, v.name as variant_name,
+				select i.flash_sale_id, i.id, i.variant_id, p.slug, p.name as product_name, v.name as variant_name,
+				       v.sku, v.stock, p.archived,
 				       v.price, i.sale_price, i.quota, i.sold, i.per_user_limit,
 				       (select image.url from product_images image where image.product_id = p.id
 				        order by image.position, image.id limit 1) as thumbnail_url
 				from flash_sale_items i join product_variants v on v.id = i.variant_id
-				join products p on p.id = v.product_id where i.flash_sale_id = :id order by i.id
-				""").param("id", saleId).query((rs, row) -> new FlashSaleItem(rs.getLong("id"), rs.getLong("variant_id"),
-						rs.getString("slug"), rs.getString("product_name"), rs.getString("variant_name"),
-						rs.getString("thumbnail_url"), rs.getLong("price"), rs.getLong("sale_price"),
-						rs.getInt("quota"), rs.getInt("sold"), rs.getInt("per_user_limit"))).list();
+				join products p on p.id = v.product_id where i.flash_sale_id in (:ids) order by i.id
+				""").param("ids", saleIds).query((rs, row) -> {
+					FlashSaleItem detail = new FlashSaleItem(rs.getLong("id"), rs.getLong("variant_id"),
+							rs.getString("slug"), rs.getString("product_name"), rs.getString("variant_name"),
+							rs.getString("thumbnail_url"), rs.getLong("price"), rs.getLong("sale_price"),
+							rs.getInt("quota"), rs.getInt("sold"), rs.getInt("per_user_limit"));
+					return new SaleItemRow(rs.getLong("flash_sale_id"),
+							new AdminFlashSaleItem(detail, rs.getString("sku"), rs.getInt("stock"), rs.getBoolean("archived")));
+				}).list().stream().collect(Collectors.groupingBy(SaleItemRow::saleId,
+						Collectors.mapping(SaleItemRow::item, Collectors.toList())));
+	}
+
+	private SaleRow saleRow(ResultSet rs, int row) throws SQLException {
+		return new SaleRow(rs.getLong("id"), rs.getString("name"), rs.getTimestamp("starts_at").toInstant(),
+				rs.getTimestamp("ends_at").toInstant());
+	}
+
+	private AdminFlashSale adminSale(SaleRow sale, Instant now, List<AdminFlashSaleItem> items) {
+		AdminFlashSaleStatus status = !sale.endsAt().isAfter(now) ? AdminFlashSaleStatus.ENDED
+				: sale.startsAt().isAfter(now) ? AdminFlashSaleStatus.UPCOMING : AdminFlashSaleStatus.ACTIVE;
+		return new AdminFlashSale(sale.id(), sale.name(), sale.startsAt(), sale.endsAt(), status, items);
+	}
+
+	private ApiException saleNotFound() {
+		return new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy chiến dịch flash sale");
 	}
 
 	private FlashSaleStatus status(Instant startsAt, Instant now) {
@@ -137,6 +217,12 @@ public class FlashSaleService {
 	}
 
 	private record Variant(long id, long price, int stock) {
+	}
+
+	private record SaleRow(long id, String name, Instant startsAt, Instant endsAt) {
+	}
+
+	private record SaleItemRow(long saleId, AdminFlashSaleItem item) {
 	}
 
 }

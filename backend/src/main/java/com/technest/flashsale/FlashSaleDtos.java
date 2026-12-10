@@ -43,6 +43,24 @@ public final class FlashSaleDtos {
 		ACTIVE, UPCOMING
 	}
 
+	public enum AdminFlashSaleStatus {
+		UPCOMING, ACTIVE, ENDED
+	}
+
+	public record AdminFlashSale(long id, String name, Instant startsAt, Instant endsAt,
+			AdminFlashSaleStatus status, List<AdminFlashSaleItem> items) {
+	}
+
+	public record AdminFlashSaleItem(FlashSaleItem item, String sku, int stock, boolean archived) {
+	}
+
+	public record AdminFlashSalePage(List<AdminFlashSale> items, int page, int totalPages) {
+	}
+
+	public record RenameFlashSale(@NotBlank(message = "Vui lòng nhập tên chiến dịch")
+			@Size(max = 100, message = "Tên chiến dịch tối đa 100 ký tự") String name) {
+	}
+
 	public record FlashSaleItem(long id, long variantId, String productSlug, String productName, String variantName,
 			@Schema(nullable = true) String thumbnailUrl, long originalPrice, long salePrice, int quota, int sold,
 			int perUserLimit) {

@@ -125,6 +125,11 @@ function OrderDetail({ userId, code, placed }: { userId: number; code: string; p
                       <div className="flex flex-wrap justify-between gap-2 text-sm tabular-nums"><p>{item.quantity} × {formatVnd(item.unitPrice)}</p><p className="font-bold">{formatVnd(item.lineTotal)}</p></div>
                     </div>
                   </Link>
+                  {detail.status === "DELIVERED" && (
+                    <Link href={`/products/${encodeURIComponent(item.productSlug)}#product-reviews`} className="mb-2 inline-flex min-h-11 items-center rounded-sm text-sm font-medium text-accent-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                      Đánh giá sản phẩm<span className="sr-only"> {item.productName}</span>
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>

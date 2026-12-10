@@ -8,6 +8,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface ProductRepository extends JpaRepository<Product, Long> {
 
 	@EntityGraph(attributePaths = {"brand", "category", "images", "variants"})
-	Optional<Product> findBySlug(String slug);
+	Optional<Product> findBySlugAndArchivedFalse(String slug);
 
 }

@@ -26,7 +26,7 @@ public class ProductDetailService {
 
 	@Transactional(readOnly = true)
 	public ProductDetail findBySlug(String slug) {
-		Product product = products.findBySlug(slug)
+		Product product = products.findBySlugAndArchivedFalse(slug)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy sản phẩm"));
 		Brand brand = product.getBrand();
 		Category category = product.getCategory();

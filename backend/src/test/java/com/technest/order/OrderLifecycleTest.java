@@ -1,5 +1,6 @@
 package com.technest.order;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -14,6 +15,8 @@ import java.util.concurrent.TimeUnit;
 
 import com.technest.TestcontainersConfiguration;
 import com.technest.auth.AuthDtos.AuthResponse;
+import com.technest.order.OrderDtos.AdminOrderPage;
+import com.technest.order.OrderDtos.AdminOrderSummary;
 import com.technest.order.OrderDtos.OrderDetail;
 import com.technest.order.OrderDtos.OrderPage;
 import com.technest.order.OrderDtos.OrderSummary;
@@ -137,6 +140,56 @@ class OrderLifecycleTest {
 		expectProblem(cancel(otherToken, "TNZZZZZZZZ"), 404, NOT_FOUND_MESSAGE);
 		assertThat(get(token, order.code()).status()).isEqualTo(OrderStatus.CONFIRMED);
 		assertThat(stock(firstVariant)).isEqualTo(98);
+	}
+
+	@Test
+	void adminListsOrdersAcrossCustomersWithPaginationAndStatusFilter() {
+		String admin = adminToken();
+		OrderDetail first = place(1, 0);
+		token = register();
+		List<String> codes = new ArrayList<>();
+		codes.add(first.code());
+		for (int i = 0; i < 20; i++) {
+			codes.add(place(1, 0).code());
+		}
+		jdbcClient.sql("update orders set created_at = '2026-11-11T00:00:00Z' where user_id in (:ids)")
+				.param("ids", userIds).update();
+		Collections.reverse(codes);
+
+		transition(admin, first.code(), "SHIPPING").expectStatus().isOk();
+		var firstPage = adminList(admin, "");
+		assertThat(firstPage.page()).isZero();
+		assertThat(firstPage.totalPages()).isEqualTo(2);
+		assertThat(firstPage.items()).extracting(AdminOrderSummary::code)
+				.containsExactlyElementsOf(codes.subList(0, 20));
+		var secondPage = adminList(admin, "?page=1");
+		assertThat(secondPage.page()).isEqualTo(1);
+		assertThat(secondPage.items()).extracting(AdminOrderSummary::code).containsExactly(first.code());
+		assertThat(adminList(admin, "?page=2").items()).isEmpty();
+		var shipping = adminList(admin, "?status=SHIPPING");
+		assertThat(shipping.totalPages()).isEqualTo(1);
+		assertThat(shipping.items()).containsExactly(new AdminOrderSummary(first.code(), OrderStatus.SHIPPING,
+				PaymentMethod.COD, first.total(), Instant.parse("2026-11-11T00:00:00Z")));
+
+		adminGet(admin, "/api/admin/orders/" + first.code()).expectStatus().isOk()
+				.expectBody().jsonPath("$.shippingAddress.phone").isEqualTo(ADDRESS.phone())
+				.jsonPath("$.status").isEqualTo("SHIPPING");
+		adminGet(admin, "/api/admin/orders/" + codes.getFirst()).expectStatus().isOk();
+		adminGet(admin, "/api/admin/orders?status=SHIPPING").expectStatus().isOk()
+				.expectBody().jsonPath("$.items[0].shippingAddress").doesNotExist();
+		adminGet(admin, "/api/admin/orders?status=UNKNOWN").expectStatus().isBadRequest();
+		adminGet(admin, "/api/admin/orders?page=-1").expectStatus().isBadRequest();
+		adminGet(admin, "/api/admin/orders?page=2147483647").expectStatus().isBadRequest();
+		adminGet(admin, "/api/admin/orders/TNZZZZZZZZ").expectStatus().isNotFound();
+	}
+
+	@Test
+	void adminOrderReadsRequireAdminRole() {
+		String code = place(1, 0).code();
+		for (String uri : List.of("/api/admin/orders", "/api/admin/orders/" + code)) {
+			restTestClient.get().uri(uri).exchange().expectStatus().isUnauthorized();
+			adminGet(token, uri).expectStatus().isForbidden();
+		}
 	}
 
 	@Test
@@ -323,6 +376,15 @@ class OrderLifecycleTest {
 				.expectBody(OrderPage.class).returnResult().getResponseBody();
 		assertThat(orders).isNotNull();
 		return orders;
+	}
+
+	private AdminOrderPage adminList(String accessToken, String query) {
+		return adminGet(accessToken, "/api/admin/orders" + query).expectStatus().isOk()
+				.expectBody(AdminOrderPage.class).returnResult().getResponseBody();
+	}
+
+	private RestTestClient.ResponseSpec adminGet(String accessToken, String uri) {
+		return restTestClient.get().uri(uri).header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken).exchange();
 	}
 
 	private OrderDetail get(String accessToken, String code) {

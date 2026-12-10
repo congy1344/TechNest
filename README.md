@@ -39,6 +39,28 @@ Mở http://localhost:3000. Tài liệu API: http://localhost:8081/swagger-ui.ht
 - **Đặt hàng:** trừ kho bằng câu lệnh có điều kiện, chống đặt trùng bằng `clientRequestId`, luồng trạng thái chặn ở domain + `@Version`.
 - **Thanh toán VNPay (sandbox):** ký HMAC-SHA512, IPN idempotent (khóa dòng đơn), giữ hàng 15 phút rồi tự hủy và trả kho.
 - **Flash sale:** xem mục dưới.
+- **Đánh giá sản phẩm:** khách có đơn đã giao có thể chấm 1–5 sao và thêm nhận xét từ chi tiết đơn hoặc trang sản phẩm. Mỗi khách có một lượt đánh giá cho mỗi sản phẩm, dùng chung cho các biến thể. Trang sản phẩm hiển thị điểm trung bình và nhận xét công khai.
+- **Quản trị:** tổng quan doanh thu và tồn thấp, xử lý đơn hàng, quản lý danh mục và biến thể, điều chỉnh tồn có chống gửi trùng, lên lịch và theo dõi flash sale.
+
+## Demo quản trị
+
+Đặt `ADMIN_EMAIL` và `ADMIN_PASSWORD` trong `.env` trước khi khởi động backend. Sau khi đăng nhập, mở **Tài khoản → Quản trị cửa hàng** hoặc truy cập `/admin`.
+
+1. Trong **Sản phẩm**, tạo sản phẩm và một biến thể, đặt giá gốc 1.000.000 ₫ rồi nhập 8 đơn vị tồn.
+2. Trong **Flash sale**, tìm SKU vừa tạo, đặt giá 800.000 ₫, 4 suất, giới hạn 3 suất mỗi khách và chọn khung giờ đang diễn ra theo giờ Việt Nam.
+3. Mở phiên trình duyệt khác với tài khoản khách, vào sản phẩm từ trang chủ và chọn **Mua ngay giá sốc**. Đặt một đơn COD, một đơn VNPay và một đơn COD để thử hủy. Luồng VNPay cần cấu hình môi trường thử nghiệm.
+4. Trong **Đơn hàng**, giao đơn COD và đơn VNPay đã thanh toán, rồi hủy đơn COD còn lại. Mở lại lịch sử phía khách, chi tiết flash sale và **Tổng quan** để đối chiếu.
+
+Lượt nghiệm thu ngày 23/11/2026 dùng PostgreSQL Testcontainers và cổng VNPay giả lập local có kiểm tra chữ ký, gửi IPN và quay lại trang kết quả. Sau hai đơn đã giao và một đơn đã hủy, flash sale ghi nhận **2/4 suất**, tồn kho còn **6/8**, khách còn **1 suất** trong hạn mức. Dashboard ghi nhận **3 đơn phát sinh** và **1.660.000 ₫** doanh thu gồm phí giao hàng. Đã kiểm tra phân quyền, lịch sử phía khách, bố cục 390 px, chế độ sáng/tối và điều hướng biểu đồ bằng bàn phím.
+
+### Kết quả kiểm tra
+
+| Hạng mục | Kết quả |
+|---|---|
+| Backend `mvn verify` với Docker | 135/135 test đạt |
+| Frontend lint, kiểm tra TypeScript, Vitest | Đạt, 131/131 test |
+| OpenAPI | Sinh lại kiểu TypeScript không phát sinh thay đổi, đối chiếu 13 đường dẫn API quản trị |
+| Production build | `npm run build` với Turbopack đạt trên Linux (Node.js 22), gồm tất cả trang admin. Trên Windows, worker Turbopack thoát khi build trang chủ, còn `npm run build -- --webpack` hoàn tất |
 
 ## Flash sale không oversell
 
@@ -65,15 +87,17 @@ update product_variants set stock = stock - :q where id = :id and stock >= :q;
 - Một người, 20 tab cùng bấm, giới hạn 2: đúng 2 đơn.
 - Số suất lớn hơn tồn kho thật: tồn kho chặn trước, không âm.
 
-**Load test k6** ([load-test](load-test/README.md)): 500 người dùng bấm "Mua ngay" gần như cùng một lúc, giành 100 suất.
+**Load test k6** theo [runbook](load-test/README.md) mô phỏng 500 người dùng bấm "Mua ngay" gần như cùng một lúc, giành 100 suất.
 
 | Lượt | Đơn tạo | Bị từ chối (409) | Lỗi 5xx | `sold` | p95 đặt hàng | Thời gian chạy |
 |---|---|---|---|---|---|---|
-| 1 (JVM vừa khởi động) | 100 | 400 | 0 | 100/100 | 2,09 s | 2,9 s |
-| 2 | 100 | 400 | 0 | 100/100 | 1,92 s | 2,7 s |
+| Mốc trước · 1 (JVM vừa khởi động) | 100 | 400 | 0 | 100/100 | 2,09 s | 2,9 s |
+| Mốc trước · 2 | 100 | 400 | 0 | 100/100 | 1,92 s | 2,7 s |
+| Nghiệm thu admin · 23/11/2026 | 100 | 400 | 0 | 100/100 | **1,09 s** | 1,4 s |
 
-- **Cấu hình đo:** laptop Intel i5-11400H (12 luồng), RAM 16 GB, Windows 11. PostgreSQL 16 chạy trong Docker Desktop (4 CPU). Backend dùng một JVM với pool kết nối mặc định (10).
-- **Vì sao p95 khoảng 2 giây:** mọi giao dịch đều phải xếp hàng trên cùng một dòng `flash_sale_items`, nên độ trễ tăng theo số người bấm cùng lúc.
+- Lượt nghiệm thu đạt mọi ngưỡng k6, gồm p95 dưới 2 giây và 1.008/1.008 kiểm tra thành công. Đối chiếu PostgreSQL cho thấy đúng 100 đơn và tồn kho giảm từ 120 xuống 20. Cột thời gian của lượt nghiệm thu ghi riêng pha đặt hàng, mất 9,7 giây khi tính cả chuẩn bị và đối chiếu của k6.
+- **Cấu hình đo** gồm laptop Intel i5-11400H (12 luồng), RAM 16 GB, Windows 11, Docker Desktop (4 CPU) và một JVM backend với pool kết nối mặc định (10). Lượt nghiệm thu dùng k6 1.3.0 và PostgreSQL 16.15 qua Testcontainers.
+- Các giao dịch cạnh tranh trên cùng một dòng `flash_sale_items`, nên độ trễ có thể tăng theo số người bấm cùng lúc.
 - **Hướng mở rộng nếu cần chịu tải lớn hơn:** trừ suất trước trong Redis, hoặc đưa yêu cầu mua vào hàng đợi rồi ghi DB tuần tự. Ở quy mô của dự án, PostgreSQL một mình đã đủ đúng.
 
 ## Dữ liệu mẫu và nguồn ảnh
