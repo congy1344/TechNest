@@ -3,6 +3,8 @@ package com.technest.flashsale;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -17,6 +19,9 @@ import com.technest.TestcontainersConfiguration;
 import com.technest.auth.AuthDtos.AuthResponse;
 import com.technest.common.ApiException;
 import com.technest.flashsale.FlashSaleDtos.ActiveItem;
+import com.technest.flashsale.FlashSaleDtos.AdminFlashSale;
+import com.technest.flashsale.FlashSaleDtos.AdminFlashSalePage;
+import com.technest.flashsale.FlashSaleDtos.AdminFlashSaleStatus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,6 +45,7 @@ import static org.springframework.boot.test.context.SpringBootTest.WebEnvironmen
 @AutoConfigureRestTestClient
 class FlashSaleAdminTest {
 
+	private static final String ADMIN_SALES = "/api/admin/flash-sales";
 	private static final long PRICE = 123_456L;
 	private static final long SALE_PRICE = 100_000L;
 	private static final String OVERLAP_MESSAGE = "Biến thể đã tham gia flash sale có khung giờ chồng nhau";
@@ -137,6 +143,126 @@ class FlashSaleAdminTest {
 		assertThat(sales).isNotNull();
 		assertThat(List.of(sales).stream().map(sale -> Instant.parse((String) sale.get("startsAt"))).toList())
 				.isSorted();
+	}
+
+	@Test
+	void adminFiltersAllCampaignsAndRenamesWithoutChangingSaleRules() {
+		Instant startsAt = now.plus(2, ChronoUnit.DAYS);
+		Instant endsAt = startsAt.plusSeconds(3600);
+		var scheduled = request(startsAt, endsAt, List.of(item(firstVariant), item(secondVariant)));
+		ZoneOffset vietnam = ZoneOffset.ofHours(7);
+		scheduled.put("startsAt", DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(startsAt.atOffset(vietnam)));
+		scheduled.put("endsAt", DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(endsAt.atOffset(vietnam)));
+		long upcoming = createdId(scheduled);
+		long active = createdId(request(now.minusSeconds(60), now.plusSeconds(3600), List.of(item(firstVariant))));
+		long ended = createdId(request(now.minusSeconds(60), now.plusSeconds(3600), List.of(item(secondVariant))));
+		jdbcClient.sql("update flash_sales set starts_at = :start, ends_at = :end where id = :id")
+				.param("start", Timestamp.from(now.minusSeconds(3600)))
+				.param("end", Timestamp.from(now)).param("id", ended).update();
+		jdbcClient.sql("update product_variants set stock = 0 where id = :id").param("id", firstVariant).update();
+
+		assertThat(adminPage("").items()).extracting(AdminFlashSale::id).containsExactly(upcoming, active, ended);
+		assertThat(adminPage("?status=UPCOMING").items()).extracting(AdminFlashSale::id).containsExactly(upcoming);
+		assertThat(adminPage("?status=ACTIVE").items()).extracting(AdminFlashSale::id).containsExactly(active);
+		assertThat(adminPage("?status=ENDED").items()).extracting(AdminFlashSale::id).containsExactly(ended);
+		assertThat(adminPage("?page=1").items()).isEmpty();
+		AdminFlashSale before = adminGet(ADMIN_SALES + "/" + upcoming, adminToken).expectStatus().isOk()
+				.expectBody(AdminFlashSale.class).returnResult().getResponseBody();
+		assertThat(before.startsAt()).isEqualTo(startsAt);
+		assertThat(before.endsAt()).isEqualTo(endsAt);
+		assertThat(before.status()).isEqualTo(AdminFlashSaleStatus.UPCOMING);
+		assertThat(before.items()).hasSize(2);
+		assertThat(before.items().getFirst().stock()).isZero();
+		assertThat(before.items().getFirst().item().quota()).isEqualTo(10);
+		assertThat(before.items().getFirst().item().sold()).isZero();
+		assertThat(before.items().getFirst().sku()).isNotBlank();
+		AdminFlashSale updated = rename(upcoming, adminToken, "  Giờ vàng mới  ").expectStatus().isOk()
+				.expectBody(AdminFlashSale.class).returnResult().getResponseBody();
+		assertThat(updated).isEqualTo(new AdminFlashSale(before.id(), "Giờ vàng mới", before.startsAt(), before.endsAt(),
+				before.status(), before.items()));
+		assertThat(adminPage("?status=UPCOMING").items()).containsExactly(updated);
+		adminGet(ADMIN_SALES + "/0", adminToken).expectStatus().isNotFound();
+		rename(0, adminToken, "Tên mới").expectStatus().isNotFound();
+		rename(upcoming, adminToken, " ").expectStatus().isBadRequest().expectBody().jsonPath("$.errors.name").exists();
+		rename(upcoming, adminToken, "x".repeat(101)).expectStatus().isBadRequest();
+		adminGet(ADMIN_SALES + "?status=UNKNOWN", adminToken).expectStatus().isBadRequest();
+		adminGet(ADMIN_SALES + "?page=-1", adminToken).expectStatus().isBadRequest();
+	}
+
+	@Test
+	void adminPaginationBreaksStartTimeTiesByIdAndKeepsItemsWithTheirCampaign() {
+		var ids = jdbcClient.sql("""
+				with campaigns as (
+				    insert into flash_sales (name, starts_at, ends_at)
+				    select 'Chiến dịch ' || n, :start, :end from generate_series(1, 21) n returning id
+				)
+				insert into flash_sale_items (flash_sale_id, variant_id, sale_price, quota, per_user_limit)
+				select id, :variant, :price, 2, 1 from campaigns returning flash_sale_id
+				""").param("start", Timestamp.from(now.minusSeconds(3600))).param("end", Timestamp.from(now))
+				.param("variant", firstVariant).param("price", SALE_PRICE).query(Long.class).list();
+		var order = ids.stream().sorted(java.util.Comparator.reverseOrder()).toList();
+		var first = adminPage("?status=ENDED");
+		assertThat(first.totalPages()).isEqualTo(2);
+		assertThat(first.items()).extracting(AdminFlashSale::id).containsExactlyElementsOf(order.subList(0, 20));
+		assertThat(first.items()).allSatisfy(sale -> assertThat(sale.items()).hasSize(1));
+		var second = adminPage("?status=ENDED&page=1");
+		assertThat(second.items()).extracting(AdminFlashSale::id).containsExactly(order.getLast());
+		assertThat(second.page()).isEqualTo(1);
+	}
+
+	@Test
+	void onlyAdminsCanReadOrRenameCampaignsAndSearchVariants() {
+		long id = createdId(request(now.minusSeconds(60), now.plusSeconds(3600), List.of(item(firstVariant))));
+		String customer = register();
+		for (String route : List.of(ADMIN_SALES, ADMIN_SALES + "/" + id, "/api/admin/products/variants/search")) {
+			adminGet(route, null).expectStatus().isUnauthorized();
+			adminGet(route, customer).expectStatus().isForbidden();
+		}
+		rename(id, null, "Tên mới").expectStatus().isUnauthorized();
+		rename(id, customer, "Tên mới").expectStatus().isForbidden();
+	}
+
+	@Test
+	void archivedVariantsCannotBeSelectedOrScheduled() {
+		long productId = jdbcClient.sql("select product_id from product_variants where id = :id")
+				.param("id", firstVariant).query(Long.class).single();
+		long archivedProduct = jdbcClient.sql("""
+				insert into products (slug, name, brand_id, category_id, description, archived)
+				select :slug, 'Thiết bị flash thử', brand_id, category_id, description, true from products where id = :id
+				returning id
+				""").param("slug", "flash-admin-" + UUID.randomUUID()).param("id", productId).query(Long.class).single();
+		String sku = jdbcClient.sql("select sku from product_variants where id = :id").param("id", firstVariant).query(String.class).single();
+		String lookup = "/api/admin/products/variants/search?q=" + sku;
+		adminGet(lookup, adminToken).expectStatus().isOk().expectBody().jsonPath("$.items[0].id").isEqualTo(firstVariant);
+		try {
+			jdbcClient.sql("update product_variants set product_id = :product where id = :id")
+					.param("product", archivedProduct).param("id", firstVariant).update();
+			adminGet(lookup, adminToken).expectStatus().isOk().expectBody().jsonPath("$.items").isEmpty();
+			expectProblem(create(adminToken, request(now.plusSeconds(60), now.plusSeconds(3600), List.of(item(firstVariant)))),
+					400, "Không tìm thấy biến thể sản phẩm");
+		}
+		finally {
+			jdbcClient.sql("update product_variants set product_id = :product where id = :id")
+					.param("product", productId).param("id", firstVariant).update();
+			jdbcClient.sql("delete from products where id = :id").param("id", archivedProduct).update();
+		}
+	}
+
+	private AdminFlashSalePage adminPage(String query) {
+		return adminGet(ADMIN_SALES + query, adminToken).expectStatus().isOk().expectBody(AdminFlashSalePage.class)
+				.returnResult().getResponseBody();
+	}
+
+	private RestTestClient.ResponseSpec adminGet(String uri, String accessToken) {
+		var request = restTestClient.get().uri(uri);
+		if (accessToken != null) request.headers(headers -> headers.setBearerAuth(accessToken));
+		return request.exchange();
+	}
+
+	private RestTestClient.ResponseSpec rename(long id, String accessToken, String name) {
+		var request = restTestClient.patch().uri(ADMIN_SALES + "/{id}", id).contentType(MediaType.APPLICATION_JSON);
+		if (accessToken != null) request.headers(headers -> headers.setBearerAuth(accessToken));
+		return request.body(Map.of("name", name)).exchange();
 	}
 
 	@Test

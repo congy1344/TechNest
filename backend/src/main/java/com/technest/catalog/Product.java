@@ -50,6 +50,9 @@ public class Product {
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 
+	@Column(nullable = false)
+	private boolean archived;
+
 	@OneToMany(mappedBy = "product")
 	private Set<ProductImage> images = new HashSet<>();
 

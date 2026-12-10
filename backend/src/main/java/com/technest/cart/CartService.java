@@ -29,7 +29,8 @@ public class CartService {
 	private static final String LINE_LIMIT_MESSAGE = "Giỏ hàng tối đa 50 sản phẩm";
 	private static final String SELECT_ITEMS = """
 			select v.id as variant_id, v.sku, p.slug as product_slug, p.name as product_name,
-			       v.name as variant_name, v.price, v.compare_at_price, v.stock, c.quantity,
+			       v.name as variant_name, v.price, v.compare_at_price,
+			       case when p.archived then 0 else v.stock end as stock, c.quantity,
 			       (select i.url from product_images i where i.product_id = p.id
 			        order by i.position, i.id limit 1) as thumbnail_url
 			""";
@@ -126,7 +127,10 @@ public class CartService {
 	}
 
 	private Optional<Integer> stock(long variantId) {
-		return jdbcClient.sql("select stock from product_variants where id = :variantId")
+		return jdbcClient.sql("""
+				select v.stock from product_variants v join products p on p.id = v.product_id
+				where v.id = :variantId and not p.archived
+				""")
 				.param("variantId", variantId).query(Integer.class).optional();
 	}
 

@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { BuyBox } from "@/components/product/buy-box";
 import { Gallery } from "@/components/product/gallery";
+import { ProductReviews } from "@/components/product/product-reviews";
 import { SpecTable } from "@/components/product/spec-table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { serverApi } from "@/lib/api/server";
@@ -89,6 +90,7 @@ async function ProductContent({ params }: ProductPageProps) {
           <h2 id="product-specs" className="text-2xl font-bold tracking-tight">Thông số kỹ thuật</h2>
           <SpecTable specs={product.specs} />
         </section>
+        <ProductReviews key={slug} slug={slug} />
       </div>
     </>
   );

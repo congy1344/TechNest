@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reviews/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orders": {
         parameters: {
             query?: never;
@@ -164,7 +180,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/flash-sales": {
+    "/api/admin/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_1"];
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/products/{id}/variants": {
         parameters: {
             query?: never;
             header?: never;
@@ -173,11 +205,75 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["create"];
+        post: operations["createVariant"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/admin/products/{id}/variants/{variantId}/stock-adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["adjust"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/flash-sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_2"];
+        put?: never;
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get"];
+        put?: never;
+        post?: never;
+        delete: operations["archive"];
+        options?: never;
+        head?: never;
+        patch: operations["update"];
+        trace?: never;
+    };
+    "/api/admin/products/{id}/variants/{variantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateVariant"];
         trace?: never;
     };
     "/api/admin/orders/{code}/status": {
@@ -194,6 +290,38 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["transition"];
+        trace?: never;
+    };
+    "/api/admin/flash-sales/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["rename"];
+        trace?: never;
+    };
+    "/api/reviews/{slug}/eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reviewEligibility"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/payments/vnpay/return": {
@@ -235,7 +363,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get"];
+        get: operations["get_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -308,6 +436,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/products/{slug}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["productReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/catalog/products/suggest": {
         parameters: {
             query?: never;
@@ -347,7 +491,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_1"];
+        get: operations["list_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -379,7 +523,87 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_1"];
+        get: operations["get_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/products/variants/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["searchVariants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/products/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/orders/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getDashboard"];
         put?: never;
         post?: never;
         delete?: never;
@@ -424,6 +648,20 @@ export interface components {
             maxQuantity: number;
             /** @enum {string|null} */
             issue: "OUT_OF_STOCK" | "INSUFFICIENT_STOCK" | null;
+        };
+        ReviewInput: {
+            /** Format: int32 */
+            rating: number;
+            comment: string | null;
+        };
+        ProductReview: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int32 */
+            rating: number;
+            comment: string | null;
+            /** Format: date-time */
+            createdAt: string;
         };
         PlaceOrderRequest: {
             /** Format: uuid */
@@ -527,6 +765,61 @@ export interface components {
             email: string;
             password: string;
         };
+        CreateProduct: {
+            slug: string;
+            product: components["schemas"]["ProductInput"];
+        };
+        ProductInput: {
+            name: string;
+            brand: string;
+            category: string;
+            description: string;
+            specs: {
+                [key: string]: unknown;
+            };
+            images: string[];
+        };
+        AdminProduct: {
+            /** Format: int64 */
+            id: number;
+            slug: string;
+            archived: boolean;
+            product: components["schemas"]["ProductInput"];
+            variants: components["schemas"]["VariantResponse"][];
+        };
+        VariantResponse: {
+            /** Format: int64 */
+            id: number;
+            sku: string;
+            name: string;
+            attributes: {
+                [key: string]: string;
+            };
+            /** Format: int64 */
+            price: number;
+            /** Format: int64 */
+            compareAtPrice: number | null;
+            /** Format: int32 */
+            stock: number;
+        };
+        VariantInput: {
+            sku: string;
+            name: string;
+            attributes: {
+                [key: string]: string;
+            };
+            price: number;
+            compareAtPrice: number | null;
+        };
+        AdjustStock: {
+            delta: number;
+            /** Format: uuid */
+            clientRequestId: string;
+        };
+        StockAdjustment: {
+            /** Format: int32 */
+            stock: number;
+        };
         CreateFlashSale: {
             name: string;
             /** Format: date-time */
@@ -580,6 +873,32 @@ export interface components {
         StatusRequest: {
             /** @enum {string} */
             status: "PENDING_PAYMENT" | "PAID" | "CONFIRMED" | "SHIPPING" | "DELIVERED" | "CANCELLED";
+        };
+        RenameFlashSale: {
+            name: string;
+        };
+        AdminFlashSale: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** @enum {string} */
+            status: "UPCOMING" | "ACTIVE" | "ENDED";
+            items: components["schemas"]["AdminFlashSaleItem"][];
+        };
+        AdminFlashSaleItem: {
+            item: components["schemas"]["FlashSaleItem"];
+            sku: string;
+            /** Format: int32 */
+            stock: number;
+            archived: boolean;
+        };
+        ReviewEligibility: {
+            /** @enum {string} */
+            status: "ELIGIBLE" | "ALREADY_REVIEWED" | "DELIVERY_REQUIRED";
         };
         PaymentResult: {
             orderCode: string;
@@ -675,20 +994,15 @@ export interface components {
             label: string;
             value: string;
         };
-        VariantResponse: {
-            /** Format: int64 */
-            id: number;
-            sku: string;
-            name: string;
-            attributes: {
-                [key: string]: string;
-            };
-            /** Format: int64 */
-            price: number;
-            /** Format: int64 */
-            compareAtPrice: number | null;
+        ReviewPage: {
+            items: components["schemas"]["ProductReview"][];
             /** Format: int32 */
-            stock: number;
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int64 */
+            total: number;
+            averageRating: number;
         };
         ProductSuggestion: {
             slug: string;
@@ -726,6 +1040,115 @@ export interface components {
             name: string;
             /** Format: int64 */
             productCount: number;
+        };
+        AdminProductPage: {
+            items: components["schemas"]["ProductSummary"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        ProductSummary: {
+            /** Format: int64 */
+            id: number;
+            slug: string;
+            name: string;
+            brand: string;
+            category: string;
+            archived: boolean;
+            /** Format: int32 */
+            variantCount: number;
+            /** Format: int64 */
+            stock: number;
+        };
+        VariantOption: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            productId: number;
+            productName: string;
+            name: string;
+            sku: string;
+            /** Format: int64 */
+            price: number;
+            /** Format: int32 */
+            stock: number;
+        };
+        VariantOptionPage: {
+            items: components["schemas"]["VariantOption"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        CatalogOption: {
+            slug: string;
+            name: string;
+        };
+        CatalogOptions: {
+            brands: components["schemas"]["CatalogOption"][];
+            categories: components["schemas"]["CatalogOption"][];
+        };
+        AdminOrderPage: {
+            items: components["schemas"]["AdminOrderSummary"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        AdminOrderSummary: {
+            code: string;
+            /** @enum {string} */
+            status: "PENDING_PAYMENT" | "PAID" | "CONFIRMED" | "SHIPPING" | "DELIVERED" | "CANCELLED";
+            /** @enum {string} */
+            paymentMethod: "COD" | "VNPAY";
+            /** Format: int64 */
+            total: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdminFlashSalePage: {
+            items: components["schemas"]["AdminFlashSale"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        Dashboard: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            groupBy: string;
+            /** Format: int64 */
+            ordersPlaced: number;
+            revenue: string;
+            series: components["schemas"]["RevenuePoint"][];
+            topVariants: components["schemas"]["TopVariant"][];
+            lowStock: components["schemas"]["LowStockVariant"][];
+        };
+        LowStockVariant: {
+            /** Format: int64 */
+            productId: number;
+            /** Format: int64 */
+            variantId: number;
+            productName: string;
+            variantName: string;
+            sku: string;
+            /** Format: int32 */
+            stock: number;
+        };
+        RevenuePoint: {
+            /** Format: date */
+            date: string;
+            revenue: string;
+        };
+        TopVariant: {
+            sku: string;
+            /** Format: int64 */
+            quantity: number;
+            productName: string;
+            variantName: string;
         };
     };
     responses: never;
@@ -780,6 +1203,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Cart"];
+                };
+            };
+        };
+    };
+    createReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductReview"];
                 };
             };
         };
@@ -1012,7 +1461,130 @@ export interface operations {
             };
         };
     };
+    list_1: {
+        parameters: {
+            query?: {
+                page?: number;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminProductPage"];
+                };
+            };
+        };
+    };
     create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProduct"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminProduct"];
+                };
+            };
+        };
+    };
+    createVariant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VariantInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VariantResponse"];
+                };
+            };
+        };
+    };
+    adjust: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                variantId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustStock"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockAdjustment"];
+                };
+            };
+        };
+    };
+    list_2: {
+        parameters: {
+            query?: {
+                page?: number;
+                status?: "UPCOMING" | "ACTIVE" | "ENDED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminFlashSalePage"];
+                };
+            };
+        };
+    };
+    create_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1032,6 +1604,101 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["FlashSale"];
+                };
+            };
+        };
+    };
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminProduct"];
+                };
+            };
+        };
+    };
+    archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminProduct"];
+                };
+            };
+        };
+    };
+    updateVariant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                variantId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VariantInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VariantResponse"];
                 };
             };
         };
@@ -1058,6 +1725,76 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminFlashSale"];
+                };
+            };
+        };
+    };
+    rename: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameFlashSale"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminFlashSale"];
+                };
+            };
+        };
+    };
+    reviewEligibility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewEligibility"];
                 };
             };
         };
@@ -1110,7 +1847,7 @@ export interface operations {
             };
         };
     };
-    get: {
+    get_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1219,6 +1956,30 @@ export interface operations {
             };
         };
     };
+    productReviews: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewPage"];
+                };
+            };
+        };
+    };
     suggest: {
         parameters: {
             query?: {
@@ -1264,7 +2025,7 @@ export interface operations {
             };
         };
     };
-    list_1: {
+    list_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1304,7 +2065,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1320,6 +2081,118 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Cart"];
+                };
+            };
+        };
+    };
+    searchVariants: {
+        parameters: {
+            query?: {
+                page?: number;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VariantOptionPage"];
+                };
+            };
+        };
+    };
+    options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CatalogOptions"];
+                };
+            };
+        };
+    };
+    list_4: {
+        parameters: {
+            query?: {
+                page?: number;
+                status?: "PENDING_PAYMENT" | "PAID" | "CONFIRMED" | "SHIPPING" | "DELIVERED" | "CANCELLED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOrderPage"];
+                };
+            };
+        };
+    };
+    get_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
+    getDashboard: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                groupBy?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Dashboard"];
                 };
             };
         };

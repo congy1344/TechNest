@@ -17,6 +17,7 @@ import com.technest.flashsale.FlashSaleDtos.ActiveItem;
 import com.technest.flashsale.FlashSaleService;
 import com.technest.order.OrderDtos.CheckoutSummary;
 import com.technest.order.OrderDtos.OrderDetail;
+import com.technest.order.OrderDtos.AdminOrderPage;
 import com.technest.order.OrderDtos.OrderPage;
 import com.technest.order.OrderDtos.OrderSummary;
 import com.technest.order.OrderDtos.PlaceOrderRequest;
@@ -36,6 +37,7 @@ import static com.technest.order.OrderDtos.SHIPPING_FEE;
 public class OrderService {
 
 	private static final String STOCK_MESSAGE = "Một số sản phẩm không đủ hàng, vui lòng kiểm tra lại giỏ";
+	private static final String PRICE_MESSAGE = "Giá sản phẩm vừa thay đổi, vui lòng xem lại đơn hàng";
 
 	private final CartService carts;
 	private final FlashSaleService flashSales;
@@ -76,6 +78,23 @@ public class OrderService {
 		return OrderDtos.detail(findOwnOrder(userId, code));
 	}
 
+	@Transactional(readOnly = true)
+	public AdminOrderPage listForAdmin(int page, OrderStatus status) {
+		int pageSize = 20;
+		if (page < 0 || (long) page * pageSize > Integer.MAX_VALUE) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Số trang không hợp lệ");
+		}
+		var pageable = PageRequest.of(page, pageSize);
+		var result = status == null ? orders.findAllProjectedByOrderByCreatedAtDescIdDesc(pageable)
+				: orders.findByStatusOrderByCreatedAtDescIdDesc(status, pageable);
+		return new AdminOrderPage(result.getContent(), result.getNumber(), result.getTotalPages());
+	}
+
+	@Transactional(readOnly = true)
+	public OrderDetail getForAdmin(String code) {
+		return OrderDtos.detail(findOrderByCode(code));
+	}
+
 	@Transactional
 	public OrderDetail cancel(long userId, String code) {
 		Order order = findOwnOrder(userId, code);
@@ -107,9 +126,12 @@ public class OrderService {
 		if (target != OrderStatus.SHIPPING && target != OrderStatus.DELIVERED && target != OrderStatus.CANCELLED) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "Trạng thái không hợp lệ");
 		}
-		Order order = orders.findByCode(code)
+		return transition(findOrderByCode(code), target);
+	}
+
+	private Order findOrderByCode(String code) {
+		return orders.findByCode(code)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"));
-		return transition(order, target);
 	}
 
 	private Order findOwnOrder(long userId, String code) {
@@ -163,7 +185,7 @@ public class OrderService {
 			throw new ApiException(HttpStatus.CONFLICT, STOCK_MESSAGE);
 		}
 		if (request.expectedTotal() != cart.subtotal() + SHIPPING_FEE) {
-			throw new ApiException(HttpStatus.CONFLICT, "Giá sản phẩm vừa thay đổi, vui lòng xem lại đơn hàng");
+			throw new ApiException(HttpStatus.CONFLICT, PRICE_MESSAGE);
 		}
 		ShippingAddress address = request.shippingAddress();
 		Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
@@ -189,10 +211,24 @@ public class OrderService {
 		for (CartItem item : cart.items().stream().sorted(Comparator.comparingLong(CartItem::variantId)).toList()) {
 			int updated = jdbcClient.sql("""
 					update product_variants set stock = stock - :qty where id = :id and stock >= :qty
-					""").param("qty", item.quantity()).param("id", item.variantId()).update();
+					and (:flash or price = :price)
+					""").param("qty", item.quantity()).param("id", item.variantId())
+					.param("flash", flashItem != null).param("price", item.price()).update();
 			if (updated != 1) {
+				if (flashItem == null && jdbcClient.sql("select price <> :price from product_variants where id = :id")
+						.param("price", item.price()).param("id", item.variantId()).query(Boolean.class).optional().orElse(false)) {
+					throw new ApiException(HttpStatus.CONFLICT, PRICE_MESSAGE);
+				}
 				throw new ApiException(HttpStatus.CONFLICT, flashItem == null ? STOCK_MESSAGE : "Sản phẩm đã hết hàng");
 			}
+		}
+		// Archiving locks the same variant rows. Read the product flag after acquiring those locks.
+		boolean archived = jdbcClient.sql("""
+				select exists (select 1 from product_variants v join products p on p.id = v.product_id
+				where v.id in (:ids) and p.archived)
+				""").param("ids", cart.items().stream().map(CartItem::variantId).toList()).query(Boolean.class).single();
+		if (archived) {
+			throw new ApiException(HttpStatus.CONFLICT, "Sản phẩm đã ngừng bán");
 		}
 		return new PlaceResult(OrderDtos.detail(order), true);
 	}

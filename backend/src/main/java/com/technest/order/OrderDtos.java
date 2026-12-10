@@ -75,6 +75,13 @@ public final class OrderDtos {
 	public record OrderPage(List<OrderSummary> items, int page, int totalPages) {
 	}
 
+	public record AdminOrderSummary(String code, OrderStatus status, PaymentMethod paymentMethod,
+			long total, Instant createdAt) {
+	}
+
+	public record AdminOrderPage(List<AdminOrderSummary> items, int page, int totalPages) {
+	}
+
 	public static OrderDetail detail(Order order) {
 		List<OrderItem> items = order.getItems().stream()
 				.map(item -> new OrderItem(item.getVariantId(), item.getProductSlug(), item.getProductName(),

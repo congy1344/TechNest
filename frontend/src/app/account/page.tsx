@@ -53,6 +53,9 @@ export default function AccountPage() {
             </dl>
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Button nativeButton={false} render={<Link href="/account/orders" />} variant="outline" className="min-h-11 w-full rounded-full px-6 transition-none sm:w-auto">Đơn hàng của tôi</Button>
+              {user.role === "ADMIN" && (
+                <Button nativeButton={false} render={<Link href="/admin" />} variant="outline" className="min-h-11 w-full rounded-full px-6 transition-none sm:w-auto">Quản trị cửa hàng</Button>
+              )}
               <Button type="button" disabled={pending} onClick={onLogout} aria-busy={pending} className="h-11 w-full rounded-full px-6 transition-[transform,opacity] duration-(--duration-fast) ease-(--ease-out-soft) motion-reduce:transform-none motion-reduce:transition-none sm:w-auto">
                 {pending ? "Đang xử lý…" : "Đăng xuất"}
               </Button>

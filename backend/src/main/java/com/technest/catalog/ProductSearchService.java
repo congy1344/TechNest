@@ -115,7 +115,7 @@ public class ProductSearchService {
 	}
 
 	private Filter filters(ProductQuery query) {
-		StringBuilder where = new StringBuilder(" where true ");
+		StringBuilder where = new StringBuilder(" where not p.archived ");
 		Map<String, Object> params = new LinkedHashMap<>();
 		if (query.category() != null) {
 			where.append(" and c.slug = :category ");
