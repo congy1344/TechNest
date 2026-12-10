@@ -7,6 +7,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -174,6 +175,36 @@ public class FlashSaleService {
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy sản phẩm flash sale"));
 	}
 
+	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+	public GateSeed loadGateSeed(long itemId, Instant now) {
+		SeedRow row = jdbcClient.sql("""
+				select i.id, i.variant_id, i.quota, i.sold, v.stock, i.per_user_limit, s.starts_at, s.ends_at
+				from flash_sale_items i join flash_sales s on s.id = i.flash_sale_id
+				join product_variants v on v.id = i.variant_id
+				join products p on p.id = v.product_id where i.id = :id and not p.archived
+				""").param("id", itemId).query((rs, rowNum) -> {
+					Instant startsAt = rs.getTimestamp("starts_at").toInstant();
+					Instant endsAt = rs.getTimestamp("ends_at").toInstant();
+					if (now.isBefore(startsAt) || !now.isBefore(endsAt)) {
+						throw new ApiException(HttpStatus.CONFLICT, "Flash sale chưa bắt đầu hoặc đã kết thúc");
+					}
+					return new SeedRow(rs.getLong("id"), rs.getLong("variant_id"),
+							Math.max(0, rs.getInt("quota") - rs.getInt("sold")), rs.getInt("stock"),
+							rs.getInt("per_user_limit"), startsAt, endsAt);
+				}).optional()
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy sản phẩm flash sale"));
+		Map<Long, Integer> usages = new HashMap<>();
+		jdbcClient.sql("""
+				select user_id, quantity from flash_sale_usages
+				where flash_sale_item_id = :id and quantity > 0
+				""").param("id", itemId).query((rs, rowNum) -> {
+					usages.put(rs.getLong("user_id"), rs.getInt("quantity"));
+					return null;
+				}).list();
+		return new GateSeed(row.itemId(), row.variantId(), row.quotaRemaining(), row.stockRemaining(),
+				row.perUserLimit(), row.startsAt(), row.endsAt(), Map.copyOf(usages));
+	}
+
 	private Map<Long, List<AdminFlashSaleItem>> items(List<Long> saleIds) {
 		if (saleIds.isEmpty()) {
 			return Map.of();
@@ -223,6 +254,14 @@ public class FlashSaleService {
 	}
 
 	private record SaleItemRow(long saleId, AdminFlashSaleItem item) {
+	}
+
+	private record SeedRow(long itemId, long variantId, int quotaRemaining, int stockRemaining, int perUserLimit,
+			Instant startsAt, Instant endsAt) {
+	}
+
+	public record GateSeed(long itemId, long variantId, int quotaRemaining, int stockRemaining, int perUserLimit,
+			Instant startsAt, Instant endsAt, Map<Long, Integer> userUsages) {
 	}
 
 }

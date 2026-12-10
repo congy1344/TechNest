@@ -4,6 +4,7 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
@@ -14,6 +15,7 @@ import com.technest.cart.CartDtos.CartLine;
 import com.technest.cart.CartService;
 import com.technest.common.ApiException;
 import com.technest.flashsale.FlashSaleDtos.ActiveItem;
+import com.technest.flashsale.FlashSaleRedisGate;
 import com.technest.flashsale.FlashSaleService;
 import com.technest.order.OrderDtos.CheckoutSummary;
 import com.technest.order.OrderDtos.OrderDetail;
@@ -28,12 +30,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import static com.technest.order.OrderDtos.PAYMENT_TTL;
 import static com.technest.order.OrderDtos.SHIPPING_FEE;
 
 @Service
-@Transactional(readOnly = true)
 public class OrderService {
 
 	private static final String STOCK_MESSAGE = "Một số sản phẩm không đủ hàng, vui lòng kiểm tra lại giỏ";
@@ -41,21 +45,27 @@ public class OrderService {
 
 	private final CartService carts;
 	private final FlashSaleService flashSales;
+	private final FlashSaleRedisGate flashSaleRedisGate;
 	private final OrderRepository orders;
 	private final UserRepository users;
 	private final JdbcClient jdbcClient;
+	private final TransactionTemplate transactionTemplate;
 	private final Clock clock;
 
-	public OrderService(CartService carts, FlashSaleService flashSales, OrderRepository orders, UserRepository users,
-			JdbcClient jdbcClient, Clock clock) {
+	public OrderService(CartService carts, FlashSaleService flashSales, FlashSaleRedisGate flashSaleRedisGate,
+			OrderRepository orders, UserRepository users, JdbcClient jdbcClient,
+			TransactionTemplate transactionTemplate, Clock clock) {
 		this.carts = carts;
 		this.flashSales = flashSales;
+		this.flashSaleRedisGate = flashSaleRedisGate;
 		this.orders = orders;
 		this.users = users;
 		this.jdbcClient = jdbcClient;
+		this.transactionTemplate = transactionTemplate;
 		this.clock = clock;
 	}
 
+	@Transactional(readOnly = true)
 	public CheckoutSummary checkoutSummary(long userId, Long flashSaleItemId, Integer quantity) {
 		Cart cart = flashSaleItemId == null ? carts.get(userId)
 				: flashCart(userId, activeFlashItem(flashSaleItemId, quantity), quantity);
@@ -64,6 +74,7 @@ public class OrderService {
 		return new CheckoutSummary(cart, SHIPPING_FEE, cart.subtotal() + SHIPPING_FEE, defaultAddress);
 	}
 
+	@Transactional(readOnly = true)
 	public OrderPage list(long userId, int page) {
 		var result = orders.findByUserIdOrderByCreatedAtDescIdDesc(userId, PageRequest.of(page, 10));
 		var items = result.getContent().stream()
@@ -74,6 +85,7 @@ public class OrderService {
 		return new OrderPage(items, result.getNumber(), result.getTotalPages());
 	}
 
+	@Transactional(readOnly = true)
 	public OrderDetail get(long userId, String code) {
 		return OrderDtos.detail(findOwnOrder(userId, code));
 	}
@@ -146,6 +158,8 @@ public class OrderService {
 			if (order.getItems().stream().anyMatch(item -> item.getFlashSaleItemId() != null)) {
 				carts.lockUser(order.getUser().getId());
 			}
+			List<OrderItem> flashRestores = new ArrayList<>();
+			List<Long> regularVariantIds = new ArrayList<>();
 			for (OrderItem item : order.getItems().stream().sorted(Comparator.comparingLong(OrderItem::getVariantId)).toList()) {
 				if (item.getFlashSaleItemId() != null) {
 					jdbcClient.sql("""
@@ -155,16 +169,56 @@ public class OrderService {
 							.param("userId", order.getUser().getId()).update();
 					jdbcClient.sql("update flash_sale_items set sold = sold - :qty where id = :id")
 							.param("qty", item.getQuantity()).param("id", item.getFlashSaleItemId()).update();
+					flashRestores.add(item);
+				}
+				else {
+					regularVariantIds.add(item.getVariantId());
 				}
 				jdbcClient.sql("update product_variants set stock = stock + :qty where id = :id")
 						.param("qty", item.getQuantity()).param("id", item.getVariantId()).update();
 			}
+			long buyerId = order.getUser().getId();
+			afterCommit(() -> {
+				for (OrderItem item : flashRestores) {
+					flashSaleRedisGate.releaseOnCancel(item.getFlashSaleItemId(), buyerId, item.getQuantity());
+				}
+				for (Long variantId : regularVariantIds) {
+					flashSaleRedisGate.evictVariant(variantId);
+				}
+			});
 		}
 		return OrderDtos.detail(order);
 	}
 
-	@Transactional
 	public PlaceResult place(long userId, PlaceOrderRequest request) {
+		boolean useFlashGate = request.flashSaleItemId() != null && request.quantity() != null
+				&& request.quantity() >= 1;
+		FlashSaleRedisGate.ReserveOutcome outcome = useFlashGate
+				? flashSaleRedisGate.tryReserve(request.flashSaleItemId(), userId, request.quantity(),
+						request.clientRequestId())
+				: FlashSaleRedisGate.ReserveOutcome.BYPASSED;
+		PlaceResult result;
+		try {
+			result = transactionTemplate.execute(status -> placeInTransaction(userId, request));
+		}
+		catch (RuntimeException ex) {
+			if (outcome == FlashSaleRedisGate.ReserveOutcome.RESERVED) {
+				flashSaleRedisGate.releaseOnRollback(request.flashSaleItemId(), userId, request.quantity(),
+						request.clientRequestId(), true);
+			}
+			throw ex;
+		}
+		if (result == null) {
+			throw new IllegalStateException("Order placement transaction returned null");
+		}
+		if (outcome == FlashSaleRedisGate.ReserveOutcome.RESERVED && !result.created()) {
+			flashSaleRedisGate.releaseOnRollback(request.flashSaleItemId(), userId, request.quantity(),
+					request.clientRequestId(), false);
+		}
+		return result;
+	}
+
+	private PlaceResult placeInTransaction(long userId, PlaceOrderRequest request) {
 		carts.lockUser(userId);
 		var existing = orders.findByUserIdAndClientRequestId(userId, request.clientRequestId());
 		if (existing.isPresent()) {
@@ -230,7 +284,29 @@ public class OrderService {
 		if (archived) {
 			throw new ApiException(HttpStatus.CONFLICT, "Sản phẩm đã ngừng bán");
 		}
+		if (flashItem == null) {
+			List<Long> purchasedVariants = cart.items().stream().map(CartItem::variantId).distinct().toList();
+			afterCommit(() -> {
+				for (Long variantId : purchasedVariants) {
+					flashSaleRedisGate.evictVariant(variantId);
+				}
+			});
+		}
 		return new PlaceResult(OrderDtos.detail(order), true);
+	}
+
+	private void afterCommit(Runnable action) {
+		if (TransactionSynchronizationManager.isSynchronizationActive()) {
+			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+				@Override
+				public void afterCommit() {
+					action.run();
+				}
+			});
+		}
+		else {
+			action.run();
+		}
 	}
 
 	private ActiveItem activeFlashItem(long itemId, Integer quantity) {
