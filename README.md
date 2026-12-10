@@ -1,22 +1,109 @@
 # TechNest
 
-Cửa hàng đồ công nghệ trực tuyến: Spring Boot, Next.js, PostgreSQL.
-Bài toán trọng tâm: flash sale với hàng trăm người mua cùng lúc mà không bán quá số hàng tồn kho.
+[![CI](https://github.com/congy1344/TechNest/actions/workflows/ci.yml/badge.svg)](https://github.com/congy1344/TechNest/actions/workflows/ci.yml)
 
-> Đang xây dựng. Thiết kế: [docs/superpowers/specs](docs/superpowers/specs/2026-11-10-technest-design.md) · Plan: [docs/plans](docs/plans)
+Full-stack e-commerce platform for tech products built with **Java / Spring Boot 4**, **Next.js 16**, and **PostgreSQL 16**.  
+Core engineering focus: **preventing overselling under high-concurrency flash sales** using atomic conditional SQL updates, lock ordering, database constraints, and automated **k6** + **Testcontainers** verification.
 
-## Công nghệ
+> Design & plans: [Design Specification](docs/superpowers/specs/2026-11-10-technest-design.md) | [Phase Plans](docs/plans)
 
-| Phần | Công nghệ |
+---
+
+## Architecture Overview
+
+```mermaid
+flowchart LR
+  User["Customer / Admin Browser"] -->|"SSR & App Router"| Next["Next.js 16 + TypeScript\n(Tailwind CSS, shadcn/ui, OpenAPI Client)"]
+  Next -->|"REST JSON / httpOnly Cookies"| API["Spring Boot 4 REST API\n(Auth, Catalog/FTS, Cart, Orders, Flash Sale, Admin)"]
+  API -->|"JPA + Conditional SQL\n(Flyway V1-V12)"| PG["PostgreSQL 16\n(GIN Full-Text Search, JSONB, CHECK Constraints)"]
+  API <-->|"HMAC-SHA512 Payment & IPN"| VNPay["VNPay Sandbox"]
+```
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
 |---|---|
-| Backend | Java 21, Spring Boot 4, Spring Security, Spring Data JPA, Flyway |
-| Frontend | Next.js 16, TypeScript, Tailwind CSS, shadcn/ui |
-| Database | PostgreSQL 16 |
-| Test & CI | JUnit 5, Testcontainers, Vitest, k6, GitHub Actions |
+| **Backend** | Java, Spring Boot 4, Spring Security, Spring Data JPA, Flyway (12 migrations), Springdoc OpenAPI |
+| **Frontend** | Next.js 16, React 19, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, `openapi-typescript` |
+| **Database** | PostgreSQL 16 (`unaccent` + `tsvector` + GIN indexes, JSONB attribute filtering) |
+| **Testing & CI** | JUnit 5, Testcontainers (PostgreSQL), Vitest, k6 (`grafana/k6:1.3.0`), GitHub Actions |
 
-## Chạy local
+---
 
-Cần Docker, JDK 21+, Node 22+.
+## Key Features
+
+- **Authentication & Security:** User registration/login, 15-minute JWT access tokens, httpOnly refresh-token rotation with reuse detection (revoking the full token family on replay), brute-force throttling, and customer/admin RBAC.
+- **Catalog & Accent-Insensitive Vietnamese Search:** PostgreSQL full-text search (`unaccent` + `tsvector` + GIN) with live autocomplete, brand/price/JSONB spec filters, SSR product detail pages, stock-aware variant selection, and dark mode.
+- **Cart:** Guest cart stored in browser storage and automatically merged into the server cart on login (without duplicating quantities), backed by optimistic updates.
+- **Orders & VNPay Sandbox Integration:** Conditional stock decrements, `clientRequestId` request idempotency, domain state machine + `@Version` concurrency control, HMAC-SHA512 signed VNPay links, row-locked idempotent IPN callbacks, and automatic 15-minute expiry cancellation with stock release.
+- **Verified-Purchase Reviews:** Customers with delivered orders can submit a 1–5 star rating and review per product (shared across variants), aggregated into product rating summaries.
+- **Admin Console (`/admin`):** Revenue and low-stock dashboard, order status transitions, product/variant CRUD with idempotent stock adjustments, and flash sale campaign scheduling & monitoring.
+
+---
+
+## Flash Sale Oversell Prevention
+
+Each flash-sale *"Buy Now"* request executes inside a single database transaction containing three conditional statements. If any statement affects `0` rows, the entire transaction rolls back:
+
+```sql
+-- 1. Enforce per-user purchase limit
+INSERT INTO flash_sale_usages ...
+ON CONFLICT (flash_sale_item_id, user_id) DO UPDATE
+  SET quantity = flash_sale_usages.quantity + EXCLUDED.quantity
+  WHERE flash_sale_usages.quantity + EXCLUDED.quantity <= :per_user_limit;
+
+-- 2. Claim flash sale quota
+UPDATE flash_sale_items
+SET sold = sold + :q
+WHERE id = :id AND sold + :q <= quota;
+
+-- 3. Decrement real variant stock
+UPDATE product_variants
+SET stock = stock - :q
+WHERE id = :id AND stock >= :q;
+```
+
+- **Hard DB Guarantees:** `CHECK (sold <= quota)` and `CHECK (stock >= 0)` prevent negative inventory or overselling even under unexpected code paths.
+- **Deadlock Prevention & Hot-Row Optimization:** Locks are acquired in a deterministic order, keeping high-contention quota and stock row locks until the end of the transaction right before commit.
+- **Consistent Rollback & Restock:** Order cancellations (customer-initiated or expired unpaid VNPay orders) atomically restore quota, per-user usage, and variant stock once.
+
+### Concurrency Integration Tests (`FlashSalePurchaseTest` — Testcontainers PostgreSQL)
+
+- **200 concurrent buyers / 10 flash-sale slots:** Exactly **10** orders created, `sold = 10`, variant stock reduced by **10**.
+- **1 buyer / 20 concurrent requests / per-user limit 2:** Exactly **2** orders created.
+- **Quota higher than physical stock:** Variant stock check blocks before overselling; stock never drops below `0`.
+
+### k6 Load Test Benchmark (500 Concurrent VUs vs. 100 Slots)
+
+Executed with [load-test/flash-sale.js](load-test/flash-sale.js) ([runbook](load-test/README.md)) simulating **500 distinct users** sending simultaneous *"Buy Now"* requests for **100 flash-sale slots** (limit 1 per user):
+
+| Run | Orders Created (201) | Rejected (409) | 5xx Errors | `sold` | `place_order` p95 | Phase Duration |
+|---|---:|---:|---:|---:|---:|---:|
+| Baseline Run 1 (cold JVM) | 100 | 400 | 0 | 100 / 100 | 2.09 s | 2.9 s |
+| Baseline Run 2 | 100 | 400 | 0 | 100 / 100 | 1.92 s | 2.7 s |
+| Acceptance Run (2026-11-23) | **100** | **400** | **0** | **100 / 100** | **1.09 s** | **1.4 s** |
+
+- **Acceptance details:** Passed all k6 thresholds (`p95 < 2s`, `1,008 / 1,008` checks passed, `0` failed requests). Post-run PostgreSQL verification confirmed `100` created orders and inventory decremented cleanly from `120` to `20`. *(Setup + teardown included took 9.7s total).*
+- **Hardware / environment:** Intel i5-11400H (12 threads), 16 GB RAM, Windows 11, Docker Desktop (4 CPUs), single backend JVM (default HikariCP pool of 10), `grafana/k6:1.3.0`, PostgreSQL 16.15 via Testcontainers.
+
+---
+
+## Automated Verification Summary
+
+| Suite | Result |
+|---|---|
+| Backend (`./mvnw -B verify` with Testcontainers) | **135 / 135** tests passing |
+| Frontend (`eslint`, `tsc --noEmit`, `vitest run`) | **131 / 131** tests passing across 22 files |
+| OpenAPI Contract Sync | Generated TypeScript schema matches all endpoints cleanly (including 13 admin routes) |
+| Production Build | `npm run build` (Turbopack) passes on Linux (`Node 22`); on Windows, `npm run build -- --webpack` completes cleanly |
+
+---
+
+## Quick Start (Local)
+
+**Prerequisites:** Docker, JDK 21+, Node.js 22+
 
 ```bash
 cp .env.example .env
@@ -25,82 +112,17 @@ cd backend && ./mvnw spring-boot:run
 cd frontend && npm install && npm run dev
 ```
 
-Mở http://localhost:3000. Tài liệu API: http://localhost:8081/swagger-ui.html
+- Storefront: `http://localhost:3000`
+- Swagger / OpenAPI UI: `http://localhost:8081/swagger-ui.html`
+- **Admin Demo:** Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` before starting the backend, then sign in and navigate to `/admin` (supports creating products/variants, scheduling flash sales, managing orders, and viewing revenue analytics).
 
-## Đã có
+*(50 demo tech products use real brand/model names with illustrative pricing and placeholder photography documented in [docs/seed-images.md](docs/seed-images.md).)*
 
-- **Tài khoản:** đăng ký, đăng nhập, JWT 15 phút và refresh token xoay vòng trong cookie httpOnly (dùng lại token cũ thì thu hồi cả chuỗi), chặn dò mật khẩu, phân quyền khách/admin.
-- **Catalog:**
-  - Tìm kiếm tiếng Việt gõ không dấu bằng PostgreSQL full-text (`unaccent` + `tsvector` + GIN), có gợi ý khi gõ.
-  - Lọc theo hãng, giá và thông số JSONB.
-  - Trang sản phẩm render phía server, chọn biến thể theo tổ hợp còn hàng.
-  - Dark mode.
-- **Giỏ hàng:** khách vãng lai lưu ở trình duyệt, tự gộp vào giỏ trên server khi đăng nhập (không nhân đôi số lượng), cập nhật lạc quan.
-- **Đặt hàng:** trừ kho bằng câu lệnh có điều kiện, chống đặt trùng bằng `clientRequestId`, luồng trạng thái chặn ở domain + `@Version`.
-- **Thanh toán VNPay (sandbox):** ký HMAC-SHA512, IPN idempotent (khóa dòng đơn), giữ hàng 15 phút rồi tự hủy và trả kho.
-- **Flash sale:** xem mục dưới.
-- **Đánh giá sản phẩm:** khách có đơn đã giao có thể chấm 1–5 sao và thêm nhận xét từ chi tiết đơn hoặc trang sản phẩm. Mỗi khách có một lượt đánh giá cho mỗi sản phẩm, dùng chung cho các biến thể. Trang sản phẩm hiển thị điểm trung bình và nhận xét công khai.
-- **Quản trị:** tổng quan doanh thu và tồn thấp, xử lý đơn hàng, quản lý danh mục và biến thể, điều chỉnh tồn có chống gửi trùng, lên lịch và theo dõi flash sale.
+---
 
-## Demo quản trị
+## Planned Roadmap
 
-Đặt `ADMIN_EMAIL` và `ADMIN_PASSWORD` trong `.env` trước khi khởi động backend. Sau khi đăng nhập, mở **Tài khoản → Quản trị cửa hàng** hoặc truy cập `/admin`.
-
-1. Trong **Sản phẩm**, tạo sản phẩm và một biến thể, đặt giá gốc 1.000.000 ₫ rồi nhập 8 đơn vị tồn.
-2. Trong **Flash sale**, tìm SKU vừa tạo, đặt giá 800.000 ₫, 4 suất, giới hạn 3 suất mỗi khách và chọn khung giờ đang diễn ra theo giờ Việt Nam.
-3. Mở phiên trình duyệt khác với tài khoản khách, vào sản phẩm từ trang chủ và chọn **Mua ngay giá sốc**. Đặt một đơn COD, một đơn VNPay và một đơn COD để thử hủy. Luồng VNPay cần cấu hình môi trường thử nghiệm.
-4. Trong **Đơn hàng**, giao đơn COD và đơn VNPay đã thanh toán, rồi hủy đơn COD còn lại. Mở lại lịch sử phía khách, chi tiết flash sale và **Tổng quan** để đối chiếu.
-
-Lượt nghiệm thu ngày 23/11/2026 dùng PostgreSQL Testcontainers và cổng VNPay giả lập local có kiểm tra chữ ký, gửi IPN và quay lại trang kết quả. Sau hai đơn đã giao và một đơn đã hủy, flash sale ghi nhận **2/4 suất**, tồn kho còn **6/8**, khách còn **1 suất** trong hạn mức. Dashboard ghi nhận **3 đơn phát sinh** và **1.660.000 ₫** doanh thu gồm phí giao hàng. Đã kiểm tra phân quyền, lịch sử phía khách, bố cục 390 px, chế độ sáng/tối và điều hướng biểu đồ bằng bàn phím.
-
-### Kết quả kiểm tra
-
-| Hạng mục | Kết quả |
-|---|---|
-| Backend `mvn verify` với Docker | 135/135 test đạt |
-| Frontend lint, kiểm tra TypeScript, Vitest | Đạt, 131/131 test |
-| OpenAPI | Sinh lại kiểu TypeScript không phát sinh thay đổi, đối chiếu 13 đường dẫn API quản trị |
-| Production build | `npm run build` với Turbopack đạt trên Linux (Node.js 22), gồm tất cả trang admin. Trên Windows, worker Turbopack thoát khi build trang chủ, còn `npm run build -- --webpack` hoàn tất |
-
-## Flash sale không oversell
-
-Mỗi lượt "Mua ngay" chạy trong một transaction gồm ba câu lệnh có điều kiện. Lệnh nào không cập nhật được đúng một dòng thì cả đơn rollback:
-
-```sql
--- 1. hạn mức mỗi người
-insert into flash_sale_usages ... on conflict (flash_sale_item_id, user_id) do update
-  set quantity = flash_sale_usages.quantity + excluded.quantity
-  where flash_sale_usages.quantity + excluded.quantity <= :per_user_limit;
--- 2. số suất
-update flash_sale_items set sold = sold + :q where id = :id and sold + :q <= quota;
--- 3. tồn kho
-update product_variants set stock = stock - :q where id = :id and stock >= :q;
-```
-
-- **Lưới an toàn cuối:** DB có `CHECK (sold <= quota)` và `CHECK (stock >= 0)`.
-- **Không deadlock:** các khóa luôn được lấy theo cùng một thứ tự.
-- **Khóa nóng ngắn nhất có thể:** các dòng bị tranh chấp (suất, tồn kho) được khóa sau cùng, ngay trước commit.
-- **Hủy đơn trả lại đủ ba:** đơn bị hủy (khách hủy, hoặc đơn VNPay quá hạn) trả lại suất, hạn mức và tồn kho đúng một lần.
-
-**Integration test** (Testcontainers, PostgreSQL thật) — [FlashSalePurchaseTest](backend/src/test/java/com/technest/flashsale/FlashSalePurchaseTest.java):
-- 200 người mua song song, 10 suất: đúng 10 đơn, `sold = 10`, tồn kho giảm đúng 10.
-- Một người, 20 tab cùng bấm, giới hạn 2: đúng 2 đơn.
-- Số suất lớn hơn tồn kho thật: tồn kho chặn trước, không âm.
-
-**Load test k6** theo [runbook](load-test/README.md) mô phỏng 500 người dùng bấm "Mua ngay" gần như cùng một lúc, giành 100 suất.
-
-| Lượt | Đơn tạo | Bị từ chối (409) | Lỗi 5xx | `sold` | p95 đặt hàng | Thời gian chạy |
-|---|---|---|---|---|---|---|
-| Mốc trước · 1 (JVM vừa khởi động) | 100 | 400 | 0 | 100/100 | 2,09 s | 2,9 s |
-| Mốc trước · 2 | 100 | 400 | 0 | 100/100 | 1,92 s | 2,7 s |
-| Nghiệm thu admin · 23/11/2026 | 100 | 400 | 0 | 100/100 | **1,09 s** | 1,4 s |
-
-- Lượt nghiệm thu đạt mọi ngưỡng k6, gồm p95 dưới 2 giây và 1.008/1.008 kiểm tra thành công. Đối chiếu PostgreSQL cho thấy đúng 100 đơn và tồn kho giảm từ 120 xuống 20. Cột thời gian của lượt nghiệm thu ghi riêng pha đặt hàng, mất 9,7 giây khi tính cả chuẩn bị và đối chiếu của k6.
-- **Cấu hình đo** gồm laptop Intel i5-11400H (12 luồng), RAM 16 GB, Windows 11, Docker Desktop (4 CPU) và một JVM backend với pool kết nối mặc định (10). Lượt nghiệm thu dùng k6 1.3.0 và PostgreSQL 16.15 qua Testcontainers.
-- Các giao dịch cạnh tranh trên cùng một dòng `flash_sale_items`, nên độ trễ có thể tăng theo số người bấm cùng lúc.
-- **Hướng mở rộng nếu cần chịu tải lớn hơn:** trừ suất trước trong Redis, hoặc đưa yêu cầu mua vào hàng đợi rồi ghi DB tuần tự. Ở quy mô của dự án, PostgreSQL một mình đã đủ đúng.
-
-## Dữ liệu mẫu và nguồn ảnh
-
-50 sản phẩm demo dùng tên hãng và model thật; giá và thông số chỉ để tham khảo, không phải bảng giá thật.
-Ảnh minh họa theo loại sản phẩm (không phải ảnh đúng model) lấy từ [Unsplash](https://unsplash.com/license), danh sách ở [docs/seed-images.md](docs/seed-images.md).
+- [ ] **Redis Lua Flash-Sale Gate + Rate Limiting:** Offload sold-out `409` rejections to an atomic Redis Lua script and publish a Before/After k6 benchmark.
+- [ ] **Observability Stack:** Export Micrometer metrics to Prometheus & Grafana (`p95`/`p99` latency, HikariCP pool saturation, `201` vs. `409` rate).
+- [ ] **Real-Time Flash Sale Stock:** Stream live remaining slots to the Next.js storefront via Server-Sent Events (SSE).
+- [ ] **CI Browser E2E:** Add Playwright end-to-end checks for core checkout, flash sale, and admin workflows in GitHub Actions.
