@@ -30,7 +30,7 @@ flowchart LR
 | **Frontend** | Next.js 16, React 19, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, `openapi-typescript` |
 | **Database & Cache** | PostgreSQL 16 (`unaccent` + `tsvector` + GIN indexes, JSONB attribute filtering), Redis 7 (atomic Lua scripts) |
 | **Observability** | Spring Boot Actuator, Micrometer + Prometheus (`/actuator/prometheus`), Grafana (pre-provisioned dashboard) |
-| **Testing & CI** | JUnit 5, Testcontainers (PostgreSQL + Redis), Vitest, k6 (`grafana/k6:1.3.0`), GitHub Actions |
+| **Testing & CI** | JUnit 5, Testcontainers (PostgreSQL + Redis), Vitest, Playwright, k6 (`grafana/k6:1.3.0`), GitHub Actions |
 
 ---
 
@@ -109,6 +109,7 @@ Measured back-to-back on the same packaged JAR (`FLASH_SALE_REDIS_GATE_ENABLED=f
 |---|---|
 | Backend (`./mvnw -B verify` with Testcontainers PostgreSQL + Redis) | **145 / 145** tests passing |
 | Frontend (`eslint`, `tsc --noEmit`, `vitest run`) | **133 / 133** tests passing across 22 files |
+| Browser E2E (`npm run test:e2e` with Playwright Chromium) | **3 / 3** E2E specs passing (guest cart merge + COD checkout, flash sale + live SSE, admin dashboard/order lifecycle) |
 | OpenAPI Contract Sync | Generated TypeScript schema matches all endpoints cleanly (including 13 admin routes) |
 | Production Build | `npm run build` (Next.js 16.4.6 Turbopack) completes cleanly across all 24 routes |
 
@@ -139,4 +140,4 @@ cd frontend && npm install && npm run dev
 - [x] **Redis Lua Flash-Sale Gate + Rate Limiting:** Offload sold-out `409` rejections to an atomic Redis Lua script and publish a Before/After k6 benchmark.
 - [x] **Observability Stack:** Export Micrometer metrics to Prometheus & Grafana (`p95`/`p99` latency, HikariCP pool saturation, `201` vs. `409` rate).
 - [x] **Real-Time Flash Sale Stock:** Stream live remaining slots to the Next.js storefront via Server-Sent Events (SSE).
-- [ ] **CI Browser E2E:** Add Playwright end-to-end checks for core checkout, flash sale, and admin workflows in GitHub Actions.
+- [x] **CI Browser E2E:** Add Playwright end-to-end checks for core checkout, flash sale, and admin workflows in GitHub Actions.
