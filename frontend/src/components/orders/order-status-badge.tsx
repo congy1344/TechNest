@@ -16,8 +16,8 @@ const badgeConfig: Record<OrderStatus, { variant: "warning" | "success" | "accen
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   const { variant, dot } = badgeConfig[status];
   return (
-    <Badge variant={variant} className="gap-1.5 px-3 py-1">
-      <span aria-hidden="true" className={`size-1.5 rounded-full ${dot}`} />
+    <Badge variant={variant} className="gap-1.5 px-2.5 py-0.5">
+      <span aria-hidden="true" className={`size-1.5 rounded-[1px] ${dot}`} />
       {statusLabel(status)}
     </Badge>
   );

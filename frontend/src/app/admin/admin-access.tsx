@@ -32,32 +32,30 @@ export function AdminAccess({ children }: { children: (userId: number) => ReactN
 
   return (
     <>
-      <nav aria-label="Quản trị" className="mb-8">
-        <div className="inline-flex flex-wrap gap-1 rounded-2xl bg-secondary/85 p-1.5 ring-1 ring-border/75">
-          {([
-            ["/admin", "Tổng quan", ChartBarIcon],
-            ["/admin/orders", "Đơn hàng", ReceiptIcon],
-            ["/admin/products", "Sản phẩm", PackageIcon],
-            ["/admin/flash-sales", "Flash sale", LightningIcon],
-          ] as const).map(([href, label, Icon]) => {
-            const active = pathname === href || (href !== "/admin" && pathname.startsWith(`${href}/`));
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? "location" : undefined}
-                className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium transition-[background-color,color,box-shadow] duration-200 focus-visible:outline-2 focus-visible:outline-ring ${
-                  active
-                    ? "bg-card font-semibold text-foreground shadow-xs ring-1 ring-border/75"
-                    : "text-muted-foreground hover:bg-card/50 hover:text-foreground"
-                }`}
-              >
-                <Icon weight={active ? "duotone" : "regular"} aria-hidden="true" className={`size-4 ${active ? "text-accent-foreground" : ""}`} />
-                <span>{label}</span>
-              </Link>
-            );
-          })}
-        </div>
+      <nav aria-label="Quản trị" className="mb-8 flex flex-wrap gap-6 border-b border-border">
+        {([
+          ["/admin", "Tổng quan", ChartBarIcon],
+          ["/admin/orders", "Đơn hàng", ReceiptIcon],
+          ["/admin/products", "Sản phẩm", PackageIcon],
+          ["/admin/flash-sales", "Flash sale", LightningIcon],
+        ] as const).map(([href, label, Icon]) => {
+          const active = pathname === href || (href !== "/admin" && pathname.startsWith(`${href}/`));
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? "location" : undefined}
+              className={`-mb-px inline-flex min-h-11 items-center gap-2 border-b-2 px-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                active
+                  ? "border-foreground font-semibold text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Icon weight={active ? "bold" : "regular"} aria-hidden="true" className={`size-4 ${active ? "text-[#E63900] dark:text-[#FF5526]" : ""}`} />
+              <span>{label}</span>
+            </Link>
+          );
+        })}
       </nav>
       {children(user.id)}
     </>

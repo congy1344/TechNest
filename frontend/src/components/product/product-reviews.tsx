@@ -71,12 +71,12 @@ function ReviewForm({ slug, userId, onCreated }: { slug: string; userId: number;
   if (eligibility.data.status === "DELIVERY_REQUIRED") return <p className="text-sm text-muted-foreground">Bạn có thể đánh giá sau khi nhận sản phẩm.</p>;
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4 rounded-2xl border border-border bg-card p-4 text-card-foreground sm:p-6">
+    <form onSubmit={onSubmit} className="space-y-4 rounded-[4px] border border-border bg-card p-4 text-card-foreground sm:p-6">
       <fieldset disabled={submit.isPending} className="space-y-3">
         <legend className="font-semibold">Chọn số sao của bạn</legend>
         <div className="flex flex-wrap gap-2">
           {stars.map((star) => (
-            <label key={star} className="flex min-h-11 min-w-12 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border border-border bg-card text-xs font-semibold transition-colors hover:bg-secondary/60 has-checked:border-amber-500 has-checked:bg-amber-500/12 has-checked:text-amber-700 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring dark:has-checked:text-amber-300">
+            <label key={star} className="flex min-h-11 min-w-12 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[4px] border border-border bg-background text-xs font-semibold transition-colors hover:border-foreground has-checked:border-foreground has-checked:bg-foreground has-checked:text-background has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
               <input type="radio" name="rating" value={star} required className="sr-only" />
               <StarIcon weight="fill" aria-hidden="true" className="size-4 text-amber-500" />
               <span>{star}<span className="sr-only"> sao</span></span>
@@ -89,7 +89,7 @@ function ReviewForm({ slug, userId, onCreated }: { slug: string; userId: number;
         </label>
       </fieldset>
       {submit.isError && <p role="alert" className="text-sm text-destructive">{submit.error instanceof ApiError ? submit.error.message : "Không thể gửi đánh giá. Vui lòng thử lại."}</p>}
-      <Button type="submit" disabled={submit.isPending} className="min-h-11 rounded-full px-6">{submit.isPending ? "Đang gửi…" : "Gửi đánh giá"}</Button>
+      <Button type="submit" disabled={submit.isPending} className="min-h-10 rounded-[4px] px-6">{submit.isPending ? "Đang gửi…" : "Gửi đánh giá"}</Button>
     </form>
   );
 }

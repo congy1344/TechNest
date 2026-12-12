@@ -42,9 +42,12 @@ async function ProductListing({ searchParams }: ProductsPageProps) {
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-8 md:px-8 md:py-12">
-      <header className="mb-8 space-y-3">
-        <h1 className="text-[32px] leading-tight font-bold tracking-tight md:text-[40px]">{title}</h1>
-        <p className="text-sm text-muted-foreground">{products.totalItems} sản phẩm</p>
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
+        <div className="space-y-1.5">
+          <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">Catalog // TechNest</p>
+          <h1 className="text-[32px] leading-tight font-bold tracking-tight md:text-[40px]">{title}</h1>
+        </div>
+        <p className="rounded-[2px] border border-border bg-secondary px-3 py-1 font-mono text-xs font-semibold tabular-nums">{products.totalItems} sản phẩm</p>
       </header>
       <CatalogNavigation filters={filters}>
         <div className="flex items-start gap-8">

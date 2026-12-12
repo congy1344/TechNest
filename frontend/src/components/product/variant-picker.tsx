@@ -33,7 +33,7 @@ export function VariantPicker({ variants, current, onSelect }: {
     <div className="space-y-5">
       {attributeOptions(variants).map(({ key, values }) => (
         <fieldset key={key}>
-          <legend className="mb-2.5 text-sm font-semibold tracking-tight">{labels.get(key) ?? key}</legend>
+          <legend className="mb-2.5 font-mono text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">{labels.get(key) ?? key}</legend>
           <div className="flex flex-wrap gap-2">
             {values.map((value) => {
               const available = isCombinationAvailable(variants, current, key, value);
@@ -49,22 +49,22 @@ export function VariantPicker({ variants, current, onSelect }: {
                   aria-disabled={!available}
                   title={!available ? "Không có phiên bản này" : undefined}
                   onClick={() => onSelect(selectAttribute(variants, current, key, value))}
-                  className={`flex min-h-11 min-w-11 cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-(--ease-spring) active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring ${
+                  className={`flex min-h-10 min-w-10 cursor-pointer items-center gap-2 rounded-[4px] border px-3.5 py-2 text-sm font-medium transition-colors duration-150 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring ${
                     selected
-                      ? "border-accent-foreground bg-accent font-semibold text-accent-foreground shadow-2xs ring-1 ring-accent-foreground/25"
-                      : "border-border bg-card text-foreground hover:border-foreground/25 hover:bg-secondary/50"
-                  } ${available ? "" : "border-dashed opacity-45"}`}
+                      ? "border-foreground bg-foreground text-background"
+                      : "border-border bg-background text-foreground hover:border-foreground"
+                  } ${available ? "" : "border-dashed opacity-40"}`}
                 >
                   {swatch && (
                     <span
                       aria-hidden="true"
-                      className="size-3.5 shrink-0 rounded-full ring-1 ring-black/20 dark:ring-white/25"
+                      className={`size-3 shrink-0 rounded-[2px] ring-1 ${selected ? "ring-background/40" : "ring-foreground/20"}`}
                       style={{ backgroundColor: swatch }}
                     />
                   )}
                   <span>{value}</span>
                   {outOfStock && (
-                    <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                    <span className={`font-mono text-[10px] uppercase ${selected ? "text-background/75" : "text-muted-foreground"}`}>
                       Hết hàng
                     </span>
                   )}

@@ -125,7 +125,7 @@ function RegisterForm() {
         <Button
           type="submit"
           disabled={pending}
-          className="h-11 w-full rounded-full px-6 transition-[transform,opacity] duration-(--duration-fast) ease-(--ease-out-soft) motion-reduce:transform-none motion-reduce:transition-none"
+          className="h-11 w-full rounded-[4px] px-6 font-semibold"
         >
           {pending ? "Đang xử lý…" : "Tạo tài khoản"}
         </Button>

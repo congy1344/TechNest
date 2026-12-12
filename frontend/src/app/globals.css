@@ -50,79 +50,79 @@
 }
 
 :root {
-  --background: #F6F7F9;
-  --foreground: #090A0D;
+  --background: #FFFFFF;
+  --foreground: #0A0A0A;
   --card: #FFFFFF;
-  --card-foreground: #090A0D;
+  --card-foreground: #0A0A0A;
   --popover: #FFFFFF;
-  --popover-foreground: #090A0D;
-  --primary: #090A0D;
+  --popover-foreground: #0A0A0A;
+  --primary: #0A0A0A;
   --primary-foreground: #FFFFFF;
-  --secondary: #ECEFF4;
-  --secondary-foreground: #090A0D;
-  --muted: #ECEFF4;
-  --muted-foreground: #525866;
-  --accent: #E8F0FE;
-  --accent-foreground: #1D4ED8;
+  --secondary: #F3F3F0;
+  --secondary-foreground: #0A0A0A;
+  --muted: #F3F3F0;
+  --muted-foreground: #5C5C57;
+  --accent: #FFF1EC;
+  --accent-foreground: #E63900;
   --destructive: #DC2626;
   --success: #15803D;
-  --border: #DDE2EA;
-  --input: #CFD6E2;
-  --ring: #1D4ED8;
+  --border: #E4E4DF;
+  --input: #D4D4CE;
+  --ring: #0A0A0A;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 14px;
+  --radius: 6px;
   --duration-fast: 150ms;
   --duration-base: 250ms;
   --duration-slow: 400ms;
   --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
   --sidebar: #FFFFFF;
-  --sidebar-foreground: #090A0D;
-  --sidebar-primary: #090A0D;
+  --sidebar-foreground: #0A0A0A;
+  --sidebar-primary: #0A0A0A;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #E8F0FE;
-  --sidebar-accent-foreground: #1D4ED8;
-  --sidebar-border: #DDE2EA;
-  --sidebar-ring: #1D4ED8;
+  --sidebar-accent: #FFF1EC;
+  --sidebar-accent-foreground: #E63900;
+  --sidebar-border: #E4E4DF;
+  --sidebar-ring: #0A0A0A;
 }
 
 .dark {
-  --background: #090A0D;
-  --foreground: #F8FAFC;
-  --card: #12141A;
-  --card-foreground: #F8FAFC;
-  --popover: #12141A;
-  --popover-foreground: #F8FAFC;
-  --primary: #F8FAFC;
-  --primary-foreground: #090A0D;
-  --secondary: #1A1D25;
-  --secondary-foreground: #F8FAFC;
-  --muted: #1A1D25;
-  --muted-foreground: #9BA3B4;
-  --accent: #172544;
-  --accent-foreground: #7AA7FF;
+  --background: #080808;
+  --foreground: #F5F5F3;
+  --card: #101010;
+  --card-foreground: #F5F5F3;
+  --popover: #121212;
+  --popover-foreground: #F5F5F3;
+  --primary: #F5F5F3;
+  --primary-foreground: #080808;
+  --secondary: #181818;
+  --secondary-foreground: #F5F5F3;
+  --muted: #181818;
+  --muted-foreground: #9A9A94;
+  --accent: #2B120B;
+  --accent-foreground: #FF5526;
   --destructive: #F87171;
   --success: #4ADE80;
-  --border: #252A36;
-  --input: #303746;
-  --ring: #7AA7FF;
+  --border: #242424;
+  --input: #323232;
+  --ring: #F5F5F3;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: #12141A;
-  --sidebar-foreground: #F8FAFC;
-  --sidebar-primary: #F8FAFC;
-  --sidebar-primary-foreground: #090A0D;
-  --sidebar-accent: #172544;
-  --sidebar-accent-foreground: #7AA7FF;
-  --sidebar-border: #252A36;
-  --sidebar-ring: #7AA7FF;
+  --sidebar: #101010;
+  --sidebar-foreground: #F5F5F3;
+  --sidebar-primary: #F5F5F3;
+  --sidebar-primary-foreground: #080808;
+  --sidebar-accent: #2B120B;
+  --sidebar-accent-foreground: #FF5526;
+  --sidebar-border: #242424;
+  --sidebar-ring: #F5F5F3;
 }
 
 ::view-transition {
@@ -200,21 +200,8 @@
 }
 
 @layer utilities {
-  .bg-tech-grid {
-    background-image: radial-gradient(color-mix(in oklch, var(--foreground) 11%, transparent) 1px, transparent 1px);
-    background-size: 20px 20px;
-  }
-
-  .surface-bezel {
-    @apply rounded-[28px] bg-secondary/75 p-1.5 ring-1 ring-border/80;
-  }
-
-  .surface-card {
-    @apply rounded-[22px] bg-card ring-1 ring-border/75 shadow-[0_1px_2px_rgba(15,23,42,0.04)];
-  }
-
-  .surface-card-hover {
-    @apply transition-[transform,box-shadow,border-color] duration-300 ease-(--ease-spring) hover:-translate-y-1 hover:shadow-[0_16px_32px_-12px_rgba(15,23,42,0.14)] dark:hover:shadow-[0_18px_36px_-12px_rgba(0,0,0,0.55)] motion-reduce:transform-none motion-reduce:transition-none;
+  .studio-stage {
+    @apply bg-[#F2F2EE] dark:bg-[#141414];
   }
 
   .animate-live-dot {
