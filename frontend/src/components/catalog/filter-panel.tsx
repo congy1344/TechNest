@@ -5,6 +5,7 @@ import { SlidersHorizontalIcon, XIcon } from "@phosphor-icons/react";
 import { FacetValues } from "@/components/catalog/facet-values";
 import { useCatalogNavigation } from "@/components/catalog/product-grid";
 import { Button } from "@/components/ui/button";
+import { IconBadge } from "@/components/ui/icon-badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
@@ -63,12 +64,23 @@ function FilterFields({ facets }: { facets: components["schemas"]["Facets"] }) {
               <Input id={`${id}-max`} name="maxPrice" type="number" inputMode="numeric" min={0} max={Number.MAX_SAFE_INTEGER} step={1} defaultValue={filters.maxPrice ?? ""} placeholder="Đến" className="h-11 min-w-0 transition-none" />
             </div>
           </div>
-          <Button type="submit" variant="outline" className={`h-11 w-full rounded-full ${buttonMotion}`}>Áp dụng giá</Button>
+          <Button type="submit" variant="secondary" className={`h-10 w-full rounded-xl font-semibold ${buttonMotion}`}>Áp dụng giá</Button>
         </form>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 grid grid-cols-2 gap-2">
           {pricePresets.map((preset) => {
             const selected = filters.minPrice === preset.minPrice && filters.maxPrice === preset.maxPrice;
-            return <Button key={preset.label} type="button" variant="outline" aria-pressed={selected} onClick={() => updateFilters({ minPrice: preset.minPrice, maxPrice: preset.maxPrice })} className={`min-h-11 rounded-full px-3 ${buttonMotion} ${selected ? "border-accent-foreground bg-accent text-accent-foreground" : ""}`}>{preset.label}</Button>;
+            return (
+              <Button
+                key={preset.label}
+                type="button"
+                variant="outline"
+                aria-pressed={selected}
+                onClick={() => updateFilters({ minPrice: preset.minPrice, maxPrice: preset.maxPrice })}
+                className={`h-10 rounded-xl px-2.5 text-xs font-medium ${buttonMotion} ${selected ? "border-accent-foreground bg-accent font-semibold text-accent-foreground shadow-2xs" : ""}`}
+              >
+                {preset.label}
+              </Button>
+            );
           })}
         </div>
       </fieldset>
@@ -86,13 +98,25 @@ function FilterFields({ facets }: { facets: components["schemas"]["Facets"] }) {
 
 export function FilterPanel({ facets, mobile = false }: { facets: components["schemas"]["Facets"]; mobile?: boolean }) {
   if (!mobile) {
-    return <aside aria-label="Bộ lọc sản phẩm" className="hidden w-60 shrink-0 lg:block"><h2 className="mb-5 text-xl font-semibold">Bộ lọc</h2><FilterFields facets={facets} /></aside>;
+    return (
+      <aside aria-label="Bộ lọc sản phẩm" className="hidden w-64 shrink-0 lg:block">
+        <div className="surface-card sticky top-24 p-5">
+          <div className="mb-5 flex items-center gap-2.5 border-b border-border/70 pb-4">
+            <IconBadge size="sm" tone="accent">
+              <SlidersHorizontalIcon weight="duotone" />
+            </IconBadge>
+            <h2 className="text-lg font-bold tracking-tight">Bộ lọc</h2>
+          </div>
+          <FilterFields facets={facets} />
+        </div>
+      </aside>
+    );
   }
 
   return (
     <div className="lg:hidden">
       <Sheet>
-        <SheetTrigger render={<Button variant="outline" className={`h-11 rounded-full px-4 ${buttonMotion}`} />}><SlidersHorizontalIcon weight="regular" aria-hidden="true" />Bộ lọc</SheetTrigger>
+        <SheetTrigger render={<Button variant="outline" className={`h-10 rounded-full px-4 ${buttonMotion}`} />}><SlidersHorizontalIcon weight="duotone" aria-hidden="true" className="text-accent-foreground" />Bộ lọc</SheetTrigger>
         <SheetContent side="bottom" showCloseButton={false} className="max-h-[85dvh] gap-0 rounded-t-2xl transition-[transform,opacity] duration-(--duration-slow) ease-(--ease-out-soft) motion-reduce:transform-none motion-reduce:transition-none">
           <SheetHeader className="relative shrink-0 border-b pr-16">
             <SheetTitle>Bộ lọc sản phẩm</SheetTitle>

@@ -74,11 +74,11 @@ function ReviewForm({ slug, userId, onCreated }: { slug: string; userId: number;
     <form onSubmit={onSubmit} className="space-y-4 rounded-2xl border border-border bg-card p-4 text-card-foreground sm:p-6">
       <fieldset disabled={submit.isPending} className="space-y-3">
         <legend className="font-semibold">Chọn số sao của bạn</legend>
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-2">
           {stars.map((star) => (
-            <label key={star} className="flex min-h-11 min-w-11 cursor-pointer flex-col items-center justify-center rounded-lg border border-border text-sm has-checked:border-accent-foreground has-checked:bg-accent has-checked:text-accent-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
+            <label key={star} className="flex min-h-11 min-w-12 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border border-border bg-card text-xs font-semibold transition-colors hover:bg-secondary/60 has-checked:border-amber-500 has-checked:bg-amber-500/12 has-checked:text-amber-700 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring dark:has-checked:text-amber-300">
               <input type="radio" name="rating" value={star} required className="sr-only" />
-              <StarIcon aria-hidden="true" className="size-4" />
+              <StarIcon weight="fill" aria-hidden="true" className="size-4 text-amber-500" />
               <span>{star}<span className="sr-only"> sao</span></span>
             </label>
           ))}
@@ -124,7 +124,7 @@ export function ProductReviews({ slug }: { slug: string }) {
       {result && (
         <p aria-live="polite" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           {result.total > 0 ? <>
-            <StarIcon aria-hidden="true" weight="fill" className="size-5 text-accent-foreground" />
+            <StarIcon aria-hidden="true" weight="fill" className="size-5 text-amber-500" />
             <strong className="text-base text-foreground">{averageFormat.format(result.averageRating)}/5 sao</strong>
             <span>({result.total} lượt đánh giá)</span>
           </> : "Chưa có đánh giá cho sản phẩm này."}
@@ -147,8 +147,8 @@ export function ProductReviews({ slug }: { slug: string }) {
                 <p className="font-medium">Khách đã mua hàng</p>
                 <time dateTime={review.createdAt} className="text-sm text-muted-foreground">{dateFormat.format(new Date(review.createdAt))}</time>
               </div>
-              <span role="img" aria-label={`${review.rating} trên 5 sao`} className="flex gap-1 text-accent-foreground">
-                {stars.map((star) => <StarIcon key={star} aria-hidden="true" weight={star <= review.rating ? "fill" : "regular"} className="size-4" />)}
+              <span role="img" aria-label={`${review.rating} trên 5 sao`} className="flex gap-1 text-amber-500">
+                {stars.map((star) => <StarIcon key={star} aria-hidden="true" weight={star <= review.rating ? "fill" : "duotone"} className={star <= review.rating ? "size-4 text-amber-500" : "size-4 text-muted-foreground/40"} />)}
               </span>
               {review.comment && <p className="leading-relaxed whitespace-pre-wrap wrap-anywhere">{review.comment}</p>}
             </li>

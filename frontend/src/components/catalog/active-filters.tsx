@@ -21,14 +21,35 @@ export function ActiveFilters({ facets, categories }: { facets: components["sche
   if (!chips.length) return null;
 
   return (
-    <div aria-label="Bộ lọc đang áp dụng" className="flex flex-wrap gap-2">
-      {chips.map((chip) => <Button key={chip.key} type="button" variant="ghost" aria-label={`Xóa bộ lọc ${chip.label}`} onClick={() => updateFilters(chip.patch)} className="min-h-11 max-w-full rounded-full bg-accent px-3 text-accent-foreground transition-none motion-reduce:transform-none"><span className="truncate">{chip.label}</span><XIcon weight="regular" aria-hidden="true" /></Button>)}
-      <Button type="button" variant="ghost" onClick={() => updateFilters(parseFilters(new URLSearchParams()))} className="min-h-11 rounded-full px-4 transition-none motion-reduce:transform-none">Xóa tất cả</Button>
+    <div aria-label="Bộ lọc đang áp dụng" className="flex flex-wrap items-center gap-2">
+      {chips.map((chip) => (
+        <Button
+          key={chip.key}
+          type="button"
+          variant="ghost"
+          aria-label={`Xóa bộ lọc ${chip.label}`}
+          onClick={() => updateFilters(chip.patch)}
+          className="h-9 max-w-full gap-2 rounded-full border border-accent-foreground/20 bg-accent/85 pr-1.5 pl-3.5 text-xs font-semibold text-accent-foreground hover:bg-accent"
+        >
+          <span className="truncate">{chip.label}</span>
+          <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded-full bg-accent-foreground/15">
+            <XIcon weight="bold" className="size-3" />
+          </span>
+        </Button>
+      ))}
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => updateFilters(parseFilters(new URLSearchParams()))}
+        className="h-9 rounded-full px-3.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
+      >
+        Xóa tất cả
+      </Button>
     </div>
   );
 }
 
 export function ClearFilters() {
   const { updateFilters } = useCatalogNavigation();
-  return <Button type="button" onClick={() => updateFilters(parseFilters(new URLSearchParams()))} className="mt-6 min-h-11 rounded-full px-6 transition-none motion-reduce:transform-none">Xóa bộ lọc</Button>;
+  return <Button type="button" onClick={() => updateFilters(parseFilters(new URLSearchParams()))} className="mt-6 h-11 rounded-full px-6">Xóa bộ lọc</Button>;
 }
