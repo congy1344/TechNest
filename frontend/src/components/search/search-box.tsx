@@ -113,13 +113,13 @@ export function SearchBox() {
         type="button"
         variant="outline"
         size="icon"
-        className="ml-auto size-9 rounded-[4px] md:hidden"
+        className="ml-auto size-9 rounded-lg md:hidden"
         aria-label="Tìm kiếm"
         aria-expanded={mobileOpen}
         aria-controls={`${id}-form`}
         onClick={() => mobileOpen ? close() : setMobileOpen(true)}
       >
-        <MagnifyingGlassIcon weight="bold" aria-hidden="true" className="size-4" />
+        <MagnifyingGlassIcon weight="regular" aria-hidden="true" className="size-4" />
       </Button>
       <form
         id={`${id}-form`}
@@ -142,10 +142,10 @@ export function SearchBox() {
             type="submit"
             variant="ghost"
             size="icon"
-            className="absolute top-0 left-0 size-9 rounded-[4px] text-muted-foreground hover:bg-transparent hover:text-foreground"
+            className="absolute top-0 left-0 size-9 rounded-lg text-muted-foreground hover:bg-transparent hover:text-foreground"
             aria-label="Tìm kiếm sản phẩm"
           >
-            <MagnifyingGlassIcon weight="bold" aria-hidden="true" className="size-4" />
+            <MagnifyingGlassIcon weight="regular" aria-hidden="true" className="size-4" />
           </Button>
           <Input
             ref={input}
@@ -157,8 +157,8 @@ export function SearchBox() {
             aria-controls={expanded ? `${id}-listbox` : undefined}
             aria-activedescendant={activeId}
             autoComplete="off"
-            placeholder="Tìm laptop, điện thoại, phụ kiện…"
-            className="h-9 rounded-[4px] border-border bg-secondary/70 pr-9 pl-9 shadow-none hover:border-foreground/40 focus-visible:bg-background [&::-webkit-search-cancel-button]:appearance-none"
+            placeholder="Tìm kiếm sản phẩm…"
+            className="h-9 rounded-lg border-border bg-secondary/75 pr-9 pl-9 shadow-none hover:border-foreground/25 focus-visible:bg-card [&::-webkit-search-cancel-button]:appearance-none"
             value={value}
             onChange={(event) => {
               setValue(event.target.value);
@@ -173,7 +173,7 @@ export function SearchBox() {
               type="button"
               variant="ghost"
               size="icon"
-              className="hidden size-7 rounded-[3px] text-muted-foreground hover:text-foreground md:inline-flex md:absolute md:top-1 md:right-1"
+              className="hidden size-7 rounded-md text-muted-foreground hover:text-foreground md:inline-flex md:absolute md:top-1 md:right-1"
               aria-label="Xóa từ khóa"
               onClick={() => {
                 setValue("");
@@ -189,7 +189,7 @@ export function SearchBox() {
             type="button"
             variant="ghost"
             size="icon"
-            className="absolute top-0 right-0 size-9 rounded-[4px] md:hidden"
+            className="absolute top-0 right-0 size-9 rounded-lg md:hidden"
             aria-label="Đóng tìm kiếm"
             onClick={close}
           >
@@ -197,7 +197,7 @@ export function SearchBox() {
           </Button>
         </div>
         {expanded && (
-          <div className="absolute top-full z-50 mt-1.5 w-full overflow-hidden rounded-[4px] border border-border bg-popover text-popover-foreground shadow-xl">
+          <div className="absolute top-full z-50 mt-1.5 w-full overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl">
             <ul ref={listbox} id={`${id}-listbox`} role="listbox" aria-label="Gợi ý sản phẩm" className="max-h-[60vh] divide-y divide-border overflow-y-auto">
               {suggestions.map((suggestion, index) => (
                 <li
@@ -209,10 +209,10 @@ export function SearchBox() {
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => navigate(suggestion)}
                 >
-                  <Image src={suggestion.thumbnailUrl} alt="" width={48} height={48} sizes="48px" className="size-12 shrink-0 rounded-[3px] bg-muted object-cover" />
+                  <Image src={suggestion.thumbnailUrl} alt="" width={48} height={48} sizes="48px" className="size-12 shrink-0 rounded-lg bg-white object-contain p-1 ring-1 ring-border/50" />
                   <div className="min-w-0">
                     <p className="line-clamp-2 text-sm font-medium">{suggestion.name}</p>
-                    <p className="font-mono text-xs font-bold tabular-nums">{formatVnd(suggestion.priceFrom)}</p>
+                    <p className="text-sm font-semibold text-primary tabular-nums">{formatVnd(suggestion.priceFrom)}</p>
                   </div>
                 </li>
               ))}

@@ -96,7 +96,7 @@ function CampaignDetail({ id, userId }: { id: number; userId: number }) {
               {sale.items.map(({ item, stock, sku, archived }) => (
                 <tr key={item.id}>
                   <th scope="row" className="px-5 py-4">
-                    <p>{item.productName}</p><p className="text-xs font-normal text-muted-foreground">{item.variantName} · {sku}</p>
+                    <p>{item.productName}</p><p className="text-xs font-normal text-muted-foreground">{item.variantName} ({sku})</p>
                     {archived && <p className="mt-1 text-xs font-normal text-muted-foreground">Sản phẩm đã lưu trữ</p>}
                     {sale.status !== "ENDED" && stock < item.quota - item.sold && (
                       <p className="mt-1 text-xs font-medium text-destructive">{stock === 0 ? "Hết tồn thực tế dù vẫn còn suất." : "Tồn thực tế thấp hơn số suất còn lại."}</p>

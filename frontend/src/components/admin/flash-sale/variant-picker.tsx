@@ -60,8 +60,8 @@ export function VariantPicker({ userId, selected, disabled, onSelect }: {
             return (
               <li key={variant.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold wrap-anywhere">{variant.productName} · {variant.name}</p>
-                  <p className="text-xs text-muted-foreground wrap-anywhere">{variant.sku} · {formatVnd(variant.price)} · Tồn {variant.stock}</p>
+                  <p className="text-sm font-semibold wrap-anywhere">{variant.productName} - {variant.name}</p>
+                  <p className="text-xs text-muted-foreground wrap-anywhere">{variant.sku}, {formatVnd(variant.price)}, Tồn {variant.stock}</p>
                 </div>
                 <Button type="button" variant="outline" className="min-h-11" disabled={disabled || added || unavailable}
                   aria-label={added ? `Đã chọn ${variant.sku}` : unavailable ? `${variant.sku} không đủ điều kiện flash sale` : `Chọn ${variant.sku}`}

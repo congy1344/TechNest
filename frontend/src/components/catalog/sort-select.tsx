@@ -18,11 +18,11 @@ export function SortSelect() {
 
   return (
     <Select value={value} onValueChange={(next) => { const sort = options.find((option) => option.value === next); if (sort) updateFilters({ sort: sort.value }); }}>
-      <SelectTrigger aria-label="Sắp xếp sản phẩm" className="min-h-9 min-w-44 rounded-[4px] border-border bg-background px-3.5">
+      <SelectTrigger aria-label="Sắp xếp sản phẩm" className="min-h-9 min-w-44 rounded-lg border-border bg-card px-3.5 shadow-2xs">
         <SelectValue>{options.find((option) => option.value === value)?.label}</SelectValue>
       </SelectTrigger>
       <SelectContent className="animate-none duration-(--duration-base) motion-reduce:animate-none">
-        {options.map((sort) => <SelectItem key={sort.value} value={sort.value} className="min-h-9 rounded-[3px]">{sort.label}</SelectItem>)}
+        {options.map((sort) => <SelectItem key={sort.value} value={sort.value} className="min-h-9 rounded-md">{sort.label}</SelectItem>)}
       </SelectContent>
     </Select>
   );

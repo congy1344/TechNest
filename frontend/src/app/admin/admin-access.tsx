@@ -47,11 +47,11 @@ export function AdminAccess({ children }: { children: (userId: number) => ReactN
               aria-current={active ? "location" : undefined}
               className={`-mb-px inline-flex min-h-11 items-center gap-2 border-b-2 px-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
                 active
-                  ? "border-foreground font-semibold text-foreground"
+                  ? "border-primary font-semibold text-foreground"
                   : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
-              <Icon weight={active ? "bold" : "regular"} aria-hidden="true" className={`size-4 ${active ? "text-[#E63900] dark:text-[#FF5526]" : ""}`} />
+              <Icon weight={active ? "bold" : "regular"} aria-hidden="true" className={`size-4 ${active ? "text-primary" : ""}`} />
               <span>{label}</span>
             </Link>
           );

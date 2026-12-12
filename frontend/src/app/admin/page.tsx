@@ -37,15 +37,15 @@ function PeriodFilter({ from, to, groupBy }: Pick<Dashboard, "from" | "to" | "gr
   return (
     <form aria-label="Lọc kỳ báo cáo" onSubmit={submit} className="space-y-2">
       <div className="flex flex-wrap items-end gap-2">
-        <label className="space-y-1 font-mono text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Từ ngày<Input name="from" type="date" required defaultValue={from} className="mt-1 block h-9 w-auto min-w-36 rounded-[4px] font-mono text-xs text-foreground" /></label>
-        <label className="space-y-1 font-mono text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Đến ngày<Input name="to" type="date" required defaultValue={to} className="mt-1 block h-9 w-auto min-w-36 rounded-[4px] font-mono text-xs text-foreground" /></label>
-        <label className="space-y-1 font-mono text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+        <label className="space-y-1 text-xs font-medium text-muted-foreground">Từ ngày<Input name="from" type="date" required defaultValue={from} className="mt-1 block h-9 w-auto min-w-36 rounded-lg font-mono text-xs text-foreground" /></label>
+        <label className="space-y-1 text-xs font-medium text-muted-foreground">Đến ngày<Input name="to" type="date" required defaultValue={to} className="mt-1 block h-9 w-auto min-w-36 rounded-lg font-mono text-xs text-foreground" /></label>
+        <label className="space-y-1 text-xs font-medium text-muted-foreground">
           Nhóm theo
-          <select name="groupBy" defaultValue={groupBy} className="mt-1 block h-9 cursor-pointer rounded-[4px] border border-input bg-background px-3 font-sans text-sm font-medium text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+          <select name="groupBy" defaultValue={groupBy} className="mt-1 block h-9 cursor-pointer rounded-lg border border-input bg-background px-3 font-sans text-sm font-medium text-foreground focus-visible:outline-2 focus-visible:outline-ring">
             <option value="day">Ngày</option><option value="month">Tháng</option>
           </select>
         </label>
-        <Button type="submit" className="h-9 rounded-[4px] px-4 text-xs font-semibold tracking-wider uppercase">Áp dụng</Button>
+        <Button type="submit" className="h-9 rounded-lg px-4 text-xs font-semibold">Áp dụng</Button>
       </div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </form>
@@ -89,30 +89,23 @@ function DashboardContent({ userId }: { userId: number }) {
       )}
       {!dashboard.isError && data && (
         <>
-          <dl className="grid divide-y divide-border overflow-hidden rounded-[4px] border border-border bg-card sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+          <dl className="grid divide-y divide-border overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-2 sm:divide-x sm:divide-y-0">
             <div className="space-y-2 p-6">
-              <div className="flex items-center justify-between">
-                <dt className="font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">Doanh thu giao thành công</dt>
-                <span className="font-mono text-xs font-bold text-[#E63900]">01</span>
-              </div>
-              <dd className="font-mono text-3xl font-bold tracking-tight wrap-anywhere tabular-nums">{formatVnd(BigInt(data.revenue))}</dd>
+              <dt className="text-xs font-medium text-muted-foreground">Doanh thu giao thành công</dt>
+              <dd className="text-3xl font-bold tracking-tight wrap-anywhere tabular-nums">{formatVnd(BigInt(data.revenue))}</dd>
               <dd className="text-xs text-muted-foreground">Theo ngày giao, gồm phí giao hàng</dd>
             </div>
             <div className="space-y-2 p-6">
-              <div className="flex items-center justify-between">
-                <dt className="font-mono text-xs font-semibold tracking-wider text-muted-foreground uppercase">Đơn phát sinh</dt>
-                <span className="font-mono text-xs font-bold text-[#E63900]">02</span>
-              </div>
-              <dd className="font-mono text-3xl font-bold tracking-tight tabular-nums">{countFormat.format(data.ordersPlaced)}</dd>
+              <dt className="text-xs font-medium text-muted-foreground">Đơn phát sinh</dt>
+              <dd className="text-3xl font-bold tracking-tight tabular-nums">{countFormat.format(data.ordersPlaced)}</dd>
               <dd className="text-xs text-muted-foreground">Theo ngày đặt, mọi trạng thái</dd>
             </div>
           </dl>
           <RevenueChart key={`${data.from}:${data.to}:${data.groupBy}`} series={data.series} monthly={data.groupBy === "month"} />
           <div className="grid items-start gap-6 lg:grid-cols-2">
-            <section aria-labelledby="top-variants-title" className="min-w-0 space-y-4 rounded-[4px] border border-border bg-card p-6">
-              <div className="flex items-center justify-between border-b border-border pb-3">
+            <section aria-labelledby="top-variants-title" className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-6">
+              <div className="border-b border-border pb-3">
                 <h2 id="top-variants-title" className="text-lg font-bold tracking-tight">Top 5 biến thể bán chạy</h2>
-                <span className="font-mono text-xs text-muted-foreground">03</span>
               </div>
               {!data.topVariants.length ? <p className="text-sm text-muted-foreground">Chưa có biến thể được giao trong kỳ.</p> : (
                 <ol className="divide-y divide-border">
@@ -121,15 +114,15 @@ function DashboardContent({ userId }: { userId: number }) {
                       <div className="flex min-w-0 items-center gap-3">
                         <span
                           aria-hidden="true"
-                          className={`flex size-7 shrink-0 items-center justify-center rounded-[3px] font-mono text-xs font-bold tabular-nums ${
-                            index === 0 ? "bg-foreground text-background" : "border border-border bg-secondary text-muted-foreground"
+                          className={`flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold tabular-nums ${
+                            index === 0 ? "bg-primary text-primary-foreground" : "border border-border bg-secondary text-muted-foreground"
                           }`}
                         >
-                          {String(index + 1).padStart(2, "0")}
+                          {index + 1}
                         </span>
                         <span className="min-w-0">
                           <strong className="block text-sm font-semibold wrap-anywhere">{variant.productName}</strong>
-                          <span className="block font-mono text-xs text-muted-foreground wrap-anywhere">{variant.variantName} · {variant.sku}</span>
+                          <span className="block text-xs text-muted-foreground wrap-anywhere">{variant.variantName} ({variant.sku})</span>
                         </span>
                       </div>
                       <Badge variant="secondary" className="shrink-0 tabular-nums">{countFormat.format(variant.quantity)} đã giao</Badge>
@@ -138,23 +131,20 @@ function DashboardContent({ userId }: { userId: number }) {
                 </ol>
               )}
             </section>
-            <section aria-labelledby="low-stock-title" className="min-w-0 space-y-4 rounded-[4px] border border-border bg-card p-6">
-              <div className="flex items-start justify-between border-b border-border pb-3">
-                <div>
-                  <h2 id="low-stock-title" className="text-lg font-bold tracking-tight">Biến thể tồn thấp</h2>
-                  <p className="text-xs text-muted-foreground">Tồn hiện tại từ 5 đơn vị trở xuống</p>
-                </div>
-                <span className="font-mono text-xs text-muted-foreground">04</span>
+            <section aria-labelledby="low-stock-title" className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-6">
+              <div className="border-b border-border pb-3">
+                <h2 id="low-stock-title" className="text-lg font-bold tracking-tight">Biến thể tồn thấp</h2>
+                <p className="text-xs text-muted-foreground">Tồn hiện tại từ 5 đơn vị trở xuống</p>
               </div>
               {!data.lowStock.length ? <p className="text-sm text-muted-foreground">Chưa có biến thể cần bổ sung tồn.</p> : (
                 <ul className="divide-y divide-border">
                   {data.lowStock.map((variant) => (
                     <li key={variant.variantId} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
-                      <Link href={`/admin/products/${variant.productId}`} className="flex min-h-10 min-w-0 flex-col justify-center gap-0.5 text-sm font-semibold wrap-anywhere hover:text-[#E63900] hover:underline">
-                        {variant.productName}<span className="font-mono text-xs font-normal text-muted-foreground">{variant.variantName} · {variant.sku}</span>
+                      <Link href={`/admin/products/${variant.productId}`} className="flex min-h-10 min-w-0 flex-col justify-center gap-0.5 text-sm font-semibold wrap-anywhere hover:text-primary hover:underline">
+                        {variant.productName}<span className="text-xs font-normal text-muted-foreground">{variant.variantName} ({variant.sku})</span>
                       </Link>
                       <Badge variant={variant.stock === 0 ? "destructive" : "warning"} className="shrink-0 gap-1.5 tabular-nums">
-                        <span aria-hidden="true" className={`size-1.5 rounded-[1px] ${variant.stock === 0 ? "bg-red-500" : "bg-amber-500"}`} />
+                        <span aria-hidden="true" className={`size-1.5 rounded-full ${variant.stock === 0 ? "bg-red-500" : "bg-amber-500"}`} />
                         {variant.stock ? `Còn ${variant.stock}` : "Hết hàng"}
                       </Badge>
                     </li>

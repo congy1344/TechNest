@@ -8,6 +8,7 @@ import java.sql.Types;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.technest.catalog.AdminCatalogDtos.*;
 import com.technest.catalog.CatalogDtos.VariantResponse;
@@ -272,11 +273,18 @@ public class AdminCatalogService {
 		}
 	}
 
+	private static final Set<String> ALLOWED_IMAGE_HOSTS = Set.of(
+			"images.unsplash.com",
+			"cdn2.cellphones.com.vn",
+			"bizweb.dktcdn.net"
+	);
+
 	private void validateImages(List<String> images) {
 		for (String image : images) {
 			try {
 				URI url = URI.create(image);
-				if ("https".equals(url.getScheme()) && "images.unsplash.com".equals(url.getHost())
+				if ("https".equals(url.getScheme()) && url.getHost() != null
+						&& ALLOWED_IMAGE_HOSTS.contains(url.getHost())
 						&& url.getPort() == -1 && url.getUserInfo() == null && url.getFragment() == null
 						&& !url.getPath().isEmpty()) {
 					continue;
@@ -285,7 +293,7 @@ public class AdminCatalogService {
 			catch (IllegalArgumentException ignored) {
 				// Return the same field error for malformed and unsupported URLs.
 			}
-			throw fieldError(HttpStatus.BAD_REQUEST, "images", "Ảnh phải dùng URL HTTPS từ images.unsplash.com");
+			throw fieldError(HttpStatus.BAD_REQUEST, "images", "Ảnh phải dùng URL HTTPS từ nguồn được hỗ trợ");
 		}
 	}
 
