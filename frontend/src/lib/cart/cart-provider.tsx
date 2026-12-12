@@ -118,6 +118,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (!active) return;
       setLines(storedLines());
       queryClient.setQueryData(queryKey, merged);
+      void queryClient.invalidateQueries({ queryKey: ["checkout", userId] });
     }).catch((error: unknown) => {
       if (active) showError(error);
     });

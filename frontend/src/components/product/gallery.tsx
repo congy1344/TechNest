@@ -19,13 +19,11 @@ export function Gallery({ images, name, slug }: { images: string[]; name: string
       }}
     >
       <ViewTransition name={active === 0 && images[0] ? `product-image-${slug}` : undefined} share="product-image" default="none">
-        <div className="surface-bezel">
-          <div className="relative aspect-square overflow-hidden rounded-[22px] bg-card ring-1 ring-border/75">
-            {images[active] ? <Image src={images[active]} alt={`${name} — ảnh ${active + 1}`} fill priority={active === 0} sizes="(max-width: 1023px) calc(100vw - 32px), (max-width: 1279px) 52vw, 640px" className="object-cover" /> : <p className="flex h-full items-center justify-center text-sm text-muted-foreground">Chưa có hình ảnh</p>}
-          </div>
+        <div className="studio-stage relative aspect-square overflow-hidden rounded-[4px] border border-border">
+          {images[active] ? <Image src={images[active]} alt={`${name} — ảnh ${active + 1}`} fill priority={active === 0} sizes="(max-width: 1023px) calc(100vw - 32px), (max-width: 1279px) 52vw, 640px" className="object-cover" /> : <p className="flex h-full items-center justify-center text-sm text-muted-foreground">Chưa có hình ảnh</p>}
         </div>
       </ViewTransition>
-      <div className="flex gap-3 overflow-x-auto p-1" aria-label="Chọn ảnh sản phẩm">
+      <div className="flex gap-2.5 overflow-x-auto p-0.5" aria-label="Chọn ảnh sản phẩm">
         {images.map((src, index) => (
           <button
             key={`${src}-${index}`}
@@ -33,7 +31,7 @@ export function Gallery({ images, name, slug }: { images: string[]; name: string
             aria-label={`Xem ảnh ${index + 1} của ${name}`}
             aria-pressed={index === active}
             onClick={() => setActive(index)}
-            className={`relative size-20 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 bg-card transition-[transform,border-color,opacity,box-shadow] duration-200 ease-(--ease-spring) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${index === active ? "border-accent-foreground shadow-sm ring-2 ring-accent-foreground/20" : "border-border/80 opacity-75 hover:opacity-100"}`}
+            className={`studio-stage relative size-20 shrink-0 cursor-pointer overflow-hidden rounded-[3px] border-2 transition-[border-color,opacity] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${index === active ? "border-foreground opacity-100" : "border-border opacity-65 hover:opacity-100"}`}
           >
             <Image src={src} alt="" fill sizes="80px" className="object-cover" />
           </button>

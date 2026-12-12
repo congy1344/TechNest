@@ -26,22 +26,20 @@ export function ActiveFilters({ facets, categories }: { facets: components["sche
         <Button
           key={chip.key}
           type="button"
-          variant="ghost"
+          variant="outline"
           aria-label={`Xóa bộ lọc ${chip.label}`}
           onClick={() => updateFilters(chip.patch)}
-          className="h-9 max-w-full gap-2 rounded-full border border-accent-foreground/20 bg-accent/85 pr-1.5 pl-3.5 text-xs font-semibold text-accent-foreground hover:bg-accent"
+          className="h-8 max-w-full gap-2 rounded-[3px] border-foreground/30 bg-secondary px-2.5 font-mono text-xs font-medium"
         >
           <span className="truncate">{chip.label}</span>
-          <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded-full bg-accent-foreground/15">
-            <XIcon weight="bold" className="size-3" />
-          </span>
+          <XIcon weight="bold" aria-hidden="true" className="size-3 shrink-0" />
         </Button>
       ))}
       <Button
         type="button"
-        variant="outline"
+        variant="ghost"
         onClick={() => updateFilters(parseFilters(new URLSearchParams()))}
-        className="h-9 rounded-full px-3.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
+        className="h-8 rounded-[3px] px-3 font-mono text-xs font-semibold text-muted-foreground hover:text-foreground"
       >
         Xóa tất cả
       </Button>
@@ -51,5 +49,5 @@ export function ActiveFilters({ facets, categories }: { facets: components["sche
 
 export function ClearFilters() {
   const { updateFilters } = useCatalogNavigation();
-  return <Button type="button" onClick={() => updateFilters(parseFilters(new URLSearchParams()))} className="mt-6 h-11 rounded-full px-6">Xóa bộ lọc</Button>;
+  return <Button type="button" onClick={() => updateFilters(parseFilters(new URLSearchParams()))} className="mt-6 h-10 rounded-[4px] px-6">Xóa bộ lọc</Button>;
 }

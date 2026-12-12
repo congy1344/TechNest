@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowsClockwiseIcon, HandbagIcon, SealCheckIcon, ShieldCheckIcon } from "@phosphor-icons/react";
+import { HandbagIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { QuantityStepper } from "@/components/cart/quantity-stepper";
 import { FlashSaleBox } from "@/components/flash-sale/flash-sale-box";
@@ -66,17 +66,17 @@ export function BuyBox({ product }: { product: components["schemas"]["ProductDet
 
   return (
     <div className="space-y-6">
-      <header className="space-y-2.5">
-        <Badge variant="secondary" className="text-[11px] font-semibold tracking-wider uppercase">{product.brand.name}</Badge>
-        <h1 className="text-[32px] leading-[1.15] font-bold tracking-tight md:text-[40px]">{product.name}</h1>
+      <header className="space-y-2">
+        <p className="font-mono text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">{product.brand.name}</p>
+        <h1 className="text-[32px] leading-[1.1] font-bold tracking-tight md:text-[40px]">{product.name}</h1>
       </header>
       {current ? (
         <>
-          <div aria-live="polite" aria-atomic="true" className="space-y-2">
-            <p className="text-sm font-medium text-muted-foreground">{current.name}</p>
+          <div aria-live="polite" aria-atomic="true" className="space-y-1.5">
+            <p className="text-sm text-muted-foreground">{current.name}</p>
             <div className="flex flex-wrap items-center gap-3">
               <p className="font-mono text-[32px] leading-tight font-bold tracking-tight tabular-nums">{formatVnd(current.price)}</p>
-              {discount !== null && <Badge variant="discount" className="font-mono">-{discount}%</Badge>}
+              {discount !== null && <Badge variant="flash">-{discount}%</Badge>}
             </div>
             {compareAt !== null && compareAt !== undefined && <p className="font-mono text-sm text-muted-foreground"><del className="tabular-nums">{formatVnd(compareAt)}</del></p>}
           </div>
@@ -85,36 +85,25 @@ export function BuyBox({ product }: { product: components["schemas"]["ProductDet
           {offer && <FlashSaleBox key={offer.item.id} sale={offer.sale} item={offer.item} />}
           <Separator />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Badge
+            <p
               role="status"
-              variant={current.stock === 0 ? "destructive" : current.stock <= 5 ? "warning" : "success"}
-              className="gap-2 px-3 py-1"
+              className={`inline-flex items-center gap-2 font-mono text-xs font-semibold tracking-wider uppercase ${
+                current.stock === 0 ? "text-destructive" : current.stock <= 5 ? "text-amber-700 dark:text-amber-400" : "text-success"
+              }`}
             >
-              <span
-                aria-hidden="true"
-                className={`size-1.5 rounded-full ${current.stock === 0 ? "bg-red-500" : current.stock <= 5 ? "bg-amber-500" : "bg-emerald-500"}`}
-              />
+              <span aria-hidden="true" className="size-2 rounded-[1px] bg-current" />
               {current.stock === 0 ? "Hết hàng" : current.stock <= 5 ? `Chỉ còn ${current.stock}` : "Còn hàng"}
-            </Badge>
+            </p>
             <QuantityStepper quantity={quantity} maxQuantity={maxQuantity} disabled={pending || current.stock === 0 || status === "loading"} onChange={(next) => setSelection({ variantId: current.id, quantity: next })} />
           </div>
-          <Button type="button" disabled={pending || current.stock === 0 || status === "loading"} aria-busy={pending} onClick={() => { void addToCart(); }} className="h-12 w-full gap-2.5 rounded-full text-sm font-semibold">
-            <HandbagIcon weight="duotone" aria-hidden="true" className="size-5" />
+          <Button type="button" disabled={pending || current.stock === 0 || status === "loading"} aria-busy={pending} onClick={() => { void addToCart(); }} className="h-12 w-full gap-2.5 rounded-[4px] text-sm font-semibold">
+            <HandbagIcon weight="bold" aria-hidden="true" className="size-4" />
             {pending ? "Đang thêm…" : "Thêm vào giỏ"}
           </Button>
-          <div className="grid grid-cols-3 gap-2 rounded-2xl border border-border/80 bg-secondary/50 p-3 text-center text-xs text-muted-foreground">
-            <div className="flex flex-col items-center gap-1.5">
-              <SealCheckIcon weight="duotone" aria-hidden="true" className="size-4 text-accent-foreground" />
-              <span className="font-medium text-foreground">Chính hãng 100%</span>
-            </div>
-            <div className="flex flex-col items-center gap-1.5">
-              <ShieldCheckIcon weight="duotone" aria-hidden="true" className="size-4 text-emerald-600 dark:text-emerald-400" />
-              <span className="font-medium text-foreground">Bảo hành 24T</span>
-            </div>
-            <div className="flex flex-col items-center gap-1.5">
-              <ArrowsClockwiseIcon weight="duotone" aria-hidden="true" className="size-4 text-muted-foreground" />
-              <span className="font-medium text-foreground">Đổi trả 30 ngày</span>
-            </div>
+          <div className="grid grid-cols-3 divide-x divide-border rounded-[4px] border border-border bg-secondary/40 text-center font-mono text-[11px] font-medium text-foreground">
+            <div className="px-2 py-2.5">Chính hãng 100%</div>
+            <div className="px-2 py-2.5">Bảo hành 24T</div>
+            <div className="px-2 py-2.5">Đổi trả 30 ngày</div>
           </div>
         </>
       ) : <p role="status" className="text-sm text-muted-foreground">Sản phẩm chưa có phiên bản để mua.</p>}
