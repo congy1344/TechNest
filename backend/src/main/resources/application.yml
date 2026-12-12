@@ -1,5 +1,6 @@
 server:
-  port: ${SERVER_PORT:8081}
+  port: ${PORT:${SERVER_PORT:8081}}
+  forward-headers-strategy: framework
 
 spring:
   application:
@@ -7,9 +8,11 @@ spring:
   config:
     import: "optional:file:../.env[.properties]"
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5434}/${DB_NAME:technest}
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5434}/${DB_NAME:technest}?sslmode=${DB_SSLMODE:prefer}
     username: ${DB_USER:technest}
     password: ${DB_PASSWORD:technest}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -24,13 +27,19 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      ssl:
+        enabled: ${REDIS_SSL_ENABLED:false}
       timeout: 2s
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,prometheus
+        include: ${MANAGEMENT_ENDPOINTS_INCLUDE:health,prometheus}
+  health:
+    redis:
+      enabled: ${REDIS_HEALTH_ENABLED:false}
   metrics:
     tags:
       application: ${spring.application.name}
