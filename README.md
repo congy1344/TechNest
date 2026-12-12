@@ -29,6 +29,7 @@ flowchart LR
 | **Backend** | Java, Spring Boot 4, Spring Security, Spring Data JPA, Spring Data Redis, Flyway (12 migrations), Springdoc OpenAPI |
 | **Frontend** | Next.js 16, React 19, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, `openapi-typescript` |
 | **Database & Cache** | PostgreSQL 16 (`unaccent` + `tsvector` + GIN indexes, JSONB attribute filtering), Redis 7 (atomic Lua scripts) |
+| **Observability** | Spring Boot Actuator, Micrometer + Prometheus (`/actuator/prometheus`), Grafana (pre-provisioned dashboard) |
 | **Testing & CI** | JUnit 5, Testcontainers (PostgreSQL + Redis), Vitest, k6 (`grafana/k6:1.3.0`), GitHub Actions |
 
 ---
@@ -105,7 +106,7 @@ Measured back-to-back on the same packaged JAR (`FLASH_SALE_REDIS_GATE_ENABLED=f
 
 | Suite | Result |
 |---|---|
-| Backend (`./mvnw -B verify` with Testcontainers PostgreSQL + Redis) | **142 / 142** tests passing |
+| Backend (`./mvnw -B verify` with Testcontainers PostgreSQL + Redis) | **144 / 144** tests passing |
 | Frontend (`eslint`, `tsc --noEmit`, `vitest run`) | **131 / 131** tests passing across 22 files |
 | OpenAPI Contract Sync | Generated TypeScript schema matches all endpoints cleanly (including 13 admin routes) |
 | Production Build | `npm run build` (Next.js 16.4.6 Turbopack) completes cleanly across all 23 routes |
@@ -126,6 +127,7 @@ cd frontend && npm install && npm run dev
 - Storefront: `http://localhost:3000`
 - Swagger / OpenAPI UI: `http://localhost:8081/swagger-ui.html`
 - **Admin Demo:** Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` before starting the backend, then sign in and navigate to `/admin` (supports creating products/variants, scheduling flash sales, managing orders, and viewing revenue analytics).
+- **Observability Stack (Optional):** Run `docker compose --profile observability up -d` to launch Prometheus (`http://localhost:9090`) and Grafana (`http://localhost:3001`, default `admin` / `admin`) with the pre-provisioned **TechNest — Flash Sale & API Observability** dashboard (`POST /api/orders` `201` vs. `409` rate, `p50`/`p95`/`p99` latency, Redis gate decisions, HikariCP pool saturation, JVM/CPU).
 
 *(50 demo tech products use real brand/model names with illustrative pricing and placeholder photography documented in [docs/seed-images.md](docs/seed-images.md).)*
 
@@ -134,6 +136,6 @@ cd frontend && npm install && npm run dev
 ## Planned Roadmap
 
 - [x] **Redis Lua Flash-Sale Gate + Rate Limiting:** Offload sold-out `409` rejections to an atomic Redis Lua script and publish a Before/After k6 benchmark.
-- [ ] **Observability Stack:** Export Micrometer metrics to Prometheus & Grafana (`p95`/`p99` latency, HikariCP pool saturation, `201` vs. `409` rate).
+- [x] **Observability Stack:** Export Micrometer metrics to Prometheus & Grafana (`p95`/`p99` latency, HikariCP pool saturation, `201` vs. `409` rate).
 - [ ] **Real-Time Flash Sale Stock:** Stream live remaining slots to the Next.js storefront via Server-Sent Events (SSE).
 - [ ] **CI Browser E2E:** Add Playwright end-to-end checks for core checkout, flash sale, and admin workflows in GitHub Actions.

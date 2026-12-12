@@ -51,8 +51,8 @@ public class SecurityConfig {
 				.formLogin(AbstractHttpConfigurer::disable)
 				.httpBasic(AbstractHttpConfigurer::disable)
 				.authorizeHttpRequests(authorize -> authorize
-						.requestMatchers("/actuator/health", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
-								"/api/auth/**", "/api/payments/vnpay/**")
+						.requestMatchers("/actuator/health", "/actuator/prometheus", "/v3/api-docs/**", "/swagger-ui/**",
+								"/swagger-ui.html", "/api/auth/**", "/api/payments/vnpay/**")
 						.permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/catalog/**").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/catalog/cart/preview").permitAll()

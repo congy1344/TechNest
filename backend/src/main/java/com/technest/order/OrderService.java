@@ -25,6 +25,7 @@ import com.technest.order.OrderDtos.OrderSummary;
 import com.technest.order.OrderDtos.PlaceOrderRequest;
 import com.technest.order.OrderDtos.ShippingAddress;
 import com.technest.user.UserRepository;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -51,10 +52,11 @@ public class OrderService {
 	private final JdbcClient jdbcClient;
 	private final TransactionTemplate transactionTemplate;
 	private final Clock clock;
+	private final MeterRegistry meterRegistry;
 
 	public OrderService(CartService carts, FlashSaleService flashSales, FlashSaleRedisGate flashSaleRedisGate,
 			OrderRepository orders, UserRepository users, JdbcClient jdbcClient,
-			TransactionTemplate transactionTemplate, Clock clock) {
+			TransactionTemplate transactionTemplate, Clock clock, MeterRegistry meterRegistry) {
 		this.carts = carts;
 		this.flashSales = flashSales;
 		this.flashSaleRedisGate = flashSaleRedisGate;
@@ -63,6 +65,7 @@ public class OrderService {
 		this.jdbcClient = jdbcClient;
 		this.transactionTemplate = transactionTemplate;
 		this.clock = clock;
+		this.meterRegistry = meterRegistry;
 	}
 
 	@Transactional(readOnly = true)
@@ -191,31 +194,65 @@ public class OrderService {
 	}
 
 	public PlaceResult place(long userId, PlaceOrderRequest request) {
+		String channel = request.flashSaleItemId() != null ? "flash_sale" : "regular";
+		String paymentMethod = request.paymentMethod() != null ? request.paymentMethod().name() : "UNKNOWN";
 		boolean useFlashGate = request.flashSaleItemId() != null && request.quantity() != null
 				&& request.quantity() >= 1;
-		FlashSaleRedisGate.ReserveOutcome outcome = useFlashGate
-				? flashSaleRedisGate.tryReserve(request.flashSaleItemId(), userId, request.quantity(),
-						request.clientRequestId())
-				: FlashSaleRedisGate.ReserveOutcome.BYPASSED;
+		FlashSaleRedisGate.ReserveOutcome outcome;
+		try {
+			outcome = useFlashGate
+					? flashSaleRedisGate.tryReserve(request.flashSaleItemId(), userId, request.quantity(),
+							request.clientRequestId())
+					: FlashSaleRedisGate.ReserveOutcome.BYPASSED;
+		}
+		catch (ApiException ex) {
+			recordOrderPlacement(channel, paymentMethod,
+					ex.getStatus() == HttpStatus.CONFLICT ? "conflict" : "error");
+			throw ex;
+		}
+		catch (RuntimeException ex) {
+			recordOrderPlacement(channel, paymentMethod, "error");
+			throw ex;
+		}
+
 		PlaceResult result;
 		try {
 			result = transactionTemplate.execute(status -> placeInTransaction(userId, request));
+		}
+		catch (ApiException ex) {
+			if (outcome == FlashSaleRedisGate.ReserveOutcome.RESERVED) {
+				flashSaleRedisGate.releaseOnRollback(request.flashSaleItemId(), userId, request.quantity(),
+						request.clientRequestId(), true);
+			}
+			recordOrderPlacement(channel, paymentMethod,
+					ex.getStatus() == HttpStatus.CONFLICT ? "conflict" : "error");
+			throw ex;
 		}
 		catch (RuntimeException ex) {
 			if (outcome == FlashSaleRedisGate.ReserveOutcome.RESERVED) {
 				flashSaleRedisGate.releaseOnRollback(request.flashSaleItemId(), userId, request.quantity(),
 						request.clientRequestId(), true);
 			}
+			recordOrderPlacement(channel, paymentMethod, "error");
 			throw ex;
 		}
 		if (result == null) {
+			recordOrderPlacement(channel, paymentMethod, "error");
 			throw new IllegalStateException("Order placement transaction returned null");
 		}
 		if (outcome == FlashSaleRedisGate.ReserveOutcome.RESERVED && !result.created()) {
 			flashSaleRedisGate.releaseOnRollback(request.flashSaleItemId(), userId, request.quantity(),
 					request.clientRequestId(), false);
 		}
+		recordOrderPlacement(channel, paymentMethod, result.created() ? "created" : "replay");
 		return result;
+	}
+
+	private void recordOrderPlacement(String channel, String paymentMethod, String outcome) {
+		meterRegistry.counter("technest.orders.place",
+				"channel", channel,
+				"payment_method", paymentMethod,
+				"outcome", outcome).increment();
 	}
 
 	private PlaceResult placeInTransaction(long userId, PlaceOrderRequest request) {

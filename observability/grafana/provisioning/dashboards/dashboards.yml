@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: TechNest
+    orgId: 1
+    folder: TechNest
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards

@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import com.technest.common.ApiException;
 import com.technest.flashsale.FlashSaleService.GateSeed;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -37,6 +38,7 @@ public class FlashSaleRedisGate {
 	private final StringRedisTemplate redis;
 	private final FlashSaleService flashSales;
 	private final Clock clock;
+	private final MeterRegistry meterRegistry;
 	private final boolean enabled;
 	private final DefaultRedisScript<Long> seedScript;
 	@SuppressWarnings("rawtypes")
@@ -45,10 +47,12 @@ public class FlashSaleRedisGate {
 	private final ConcurrentHashMap<Long, Object> seedLocks = new ConcurrentHashMap<>();
 
 	public FlashSaleRedisGate(StringRedisTemplate redis, FlashSaleService flashSales, Clock clock,
+			MeterRegistry meterRegistry,
 			@Value("${app.flash-sale.redis-gate.enabled:true}") boolean enabled) {
 		this.redis = redis;
 		this.flashSales = flashSales;
 		this.clock = clock;
+		this.meterRegistry = meterRegistry;
 		this.enabled = enabled;
 		this.seedScript = script("redis/flash_sale_seed.lua", Long.class);
 		this.reserveScript = script("redis/flash_sale_reserve.lua", List.class);
@@ -57,6 +61,7 @@ public class FlashSaleRedisGate {
 
 	public ReserveOutcome tryReserve(long itemId, long userId, int quantity, UUID clientRequestId) {
 		if (!enabled) {
+			recordDecision("bypassed");
 			return ReserveOutcome.BYPASSED;
 		}
 		try {
@@ -71,16 +76,35 @@ public class FlashSaleRedisGate {
 			}
 			long perUserLimit = result != null && result.size() > 1 ? toLong(result.get(1)) : 0L;
 			return switch ((int) code) {
-				case 1 -> ReserveOutcome.RESERVED;
-				case 2 -> ReserveOutcome.REPLAY;
-				case -2 -> throw new ApiException(HttpStatus.CONFLICT,
-						"Bạn chỉ được mua tối đa " + perUserLimit + " sản phẩm trong flash sale này");
-				case -3 -> throw new ApiException(HttpStatus.CONFLICT, "Đã hết suất flash sale");
-				case -4 -> throw new ApiException(HttpStatus.CONFLICT, "Flash sale chưa bắt đầu hoặc đã kết thúc");
-				case -5 -> throw new ApiException(HttpStatus.CONFLICT, "Sản phẩm đã hết hàng");
+				case 1 -> {
+					recordDecision("reserved");
+					yield ReserveOutcome.RESERVED;
+				}
+				case 2 -> {
+					recordDecision("replay");
+					yield ReserveOutcome.REPLAY;
+				}
+				case -2 -> {
+					recordDecision("rejected_limit");
+					throw new ApiException(HttpStatus.CONFLICT,
+							"Bạn chỉ được mua tối đa " + perUserLimit + " sản phẩm trong flash sale này");
+				}
+				case -3 -> {
+					recordDecision("rejected_quota");
+					throw new ApiException(HttpStatus.CONFLICT, "Đã hết suất flash sale");
+				}
+				case -4 -> {
+					recordDecision("rejected_window");
+					throw new ApiException(HttpStatus.CONFLICT, "Flash sale chưa bắt đầu hoặc đã kết thúc");
+				}
+				case -5 -> {
+					recordDecision("rejected_stock");
+					throw new ApiException(HttpStatus.CONFLICT, "Sản phẩm đã hết hàng");
+				}
 				default -> {
 					log.warn("Unexpected flash sale Redis Lua result {} for item {}, falling back to PostgreSQL",
 							code, itemId);
+					recordDecision("bypassed");
 					yield ReserveOutcome.BYPASSED;
 				}
 			};
@@ -88,8 +112,13 @@ public class FlashSaleRedisGate {
 		catch (DataAccessException ex) {
 			// Fallback về PostgreSQL làm nguồn chân lý khi Redis tạm thời không khả dụng.
 			log.warn("Redis unavailable in flash sale gate for item {}, falling back to PostgreSQL", itemId, ex);
+			recordDecision("fallback_error");
 			return ReserveOutcome.BYPASSED;
 		}
+	}
+
+	private void recordDecision(String outcome) {
+		meterRegistry.counter("technest.flash_sale.gate.decisions", "outcome", outcome).increment();
 	}
 
 	public void releaseOnRollback(long itemId, long userId, int quantity, UUID clientRequestId,
