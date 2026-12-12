@@ -7,7 +7,7 @@ spring:
   config:
     import: "optional:file:../.env[.properties]"
   datasource:
-    url: jdbc:postgresql://localhost:${DB_PORT:5434}/${DB_NAME:technest}
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5434}/${DB_NAME:technest}
     username: ${DB_USER:technest}
     password: ${DB_PASSWORD:technest}
   jpa:
