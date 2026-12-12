@@ -67,18 +67,18 @@ export function BuyBox({ product }: { product: components["schemas"]["ProductDet
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <p className="font-mono text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">{product.brand.name}</p>
-        <h1 className="text-[32px] leading-[1.1] font-bold tracking-tight md:text-[40px]">{product.name}</h1>
+        <p className="text-sm font-medium text-muted-foreground">{product.brand.name}</p>
+        <h1 className="text-[32px] leading-[1.12] font-bold tracking-tight md:text-[40px]">{product.name}</h1>
       </header>
       {current ? (
         <>
           <div aria-live="polite" aria-atomic="true" className="space-y-1.5">
             <p className="text-sm text-muted-foreground">{current.name}</p>
             <div className="flex flex-wrap items-center gap-3">
-              <p className="font-mono text-[32px] leading-tight font-bold tracking-tight tabular-nums">{formatVnd(current.price)}</p>
-              {discount !== null && <Badge variant="flash">-{discount}%</Badge>}
+              <p className="text-[32px] leading-tight font-bold tracking-tight tabular-nums">{formatVnd(current.price)}</p>
+              {discount !== null && <Badge variant="discount">-{discount}%</Badge>}
             </div>
-            {compareAt !== null && compareAt !== undefined && <p className="font-mono text-sm text-muted-foreground"><del className="tabular-nums">{formatVnd(compareAt)}</del></p>}
+            {compareAt !== null && compareAt !== undefined && <p className="text-sm text-muted-foreground"><del className="tabular-nums">{formatVnd(compareAt)}</del></p>}
           </div>
           <Separator />
           <VariantPicker variants={product.variants} current={current} onSelect={selectVariant} />
@@ -87,22 +87,21 @@ export function BuyBox({ product }: { product: components["schemas"]["ProductDet
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p
               role="status"
-              className={`inline-flex items-center gap-2 font-mono text-xs font-semibold tracking-wider uppercase ${
+              className={`text-sm font-medium ${
                 current.stock === 0 ? "text-destructive" : current.stock <= 5 ? "text-amber-700 dark:text-amber-400" : "text-success"
               }`}
             >
-              <span aria-hidden="true" className="size-2 rounded-[1px] bg-current" />
               {current.stock === 0 ? "Hết hàng" : current.stock <= 5 ? `Chỉ còn ${current.stock}` : "Còn hàng"}
             </p>
             <QuantityStepper quantity={quantity} maxQuantity={maxQuantity} disabled={pending || current.stock === 0 || status === "loading"} onChange={(next) => setSelection({ variantId: current.id, quantity: next })} />
           </div>
-          <Button type="button" disabled={pending || current.stock === 0 || status === "loading"} aria-busy={pending} onClick={() => { void addToCart(); }} className="h-12 w-full gap-2.5 rounded-[4px] text-sm font-semibold">
-            <HandbagIcon weight="bold" aria-hidden="true" className="size-4" />
+          <Button type="button" disabled={pending || current.stock === 0 || status === "loading"} aria-busy={pending} onClick={() => { void addToCart(); }} className="h-12 w-full gap-2 rounded-lg text-sm font-semibold">
+            <HandbagIcon weight="regular" aria-hidden="true" className="size-5" />
             {pending ? "Đang thêm…" : "Thêm vào giỏ"}
           </Button>
-          <div className="grid grid-cols-3 divide-x divide-border rounded-[4px] border border-border bg-secondary/40 text-center font-mono text-[11px] font-medium text-foreground">
+          <div className="grid grid-cols-3 divide-x divide-border rounded-xl border border-border bg-card text-center text-xs font-medium text-muted-foreground">
             <div className="px-2 py-2.5">Chính hãng 100%</div>
-            <div className="px-2 py-2.5">Bảo hành 24T</div>
+            <div className="px-2 py-2.5">Bảo hành 24 tháng</div>
             <div className="px-2 py-2.5">Đổi trả 30 ngày</div>
           </div>
         </>

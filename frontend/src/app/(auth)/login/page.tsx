@@ -101,7 +101,7 @@ function LoginForm() {
         <Button
           type="submit"
           disabled={pending}
-          className="h-11 w-full rounded-[4px] px-6 font-semibold"
+          className="h-11 w-full rounded-lg px-6 font-semibold"
         >
           {pending ? "Đang xử lý…" : "Đăng nhập"}
         </Button>

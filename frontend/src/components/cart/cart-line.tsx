@@ -73,9 +73,9 @@ export function CartLine({ item, onNavigate, toasterId }: { item: CartItem; onNa
   }
 
   return (
-    <article aria-label={`${item.productName}, ${item.variantName}`} aria-busy={pending} className="flex gap-3 rounded-2xl border border-border bg-card p-4 text-card-foreground">
-      <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
-        {item.thumbnailUrl && <Image src={item.thumbnailUrl} alt="" fill sizes="64px" className="object-cover" />}
+    <article aria-label={`${item.productName}, ${item.variantName}`} aria-busy={pending} className="flex gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground">
+      <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-white p-1.5 ring-1 ring-border/60">
+        {item.thumbnailUrl && <Image src={item.thumbnailUrl} alt="" fill sizes="64px" className="object-contain p-1" />}
       </div>
       <div className="min-w-0 flex-1 space-y-3">
         <div className="flex items-start gap-2">
@@ -84,8 +84,8 @@ export function CartLine({ item, onNavigate, toasterId }: { item: CartItem; onNa
             <p className="text-sm wrap-anywhere text-muted-foreground">{item.variantName}</p>
             <p className="text-sm font-bold tabular-nums">{formatVnd(item.price)}</p>
           </div>
-          <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0 rounded-full transition-none" aria-label={`Xóa ${item.productName}`} disabled={pending} onClick={() => { void removeLine(); }}>
-            <TrashIcon weight="regular" aria-hidden="true" className="size-6" />
+          <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-lg" aria-label={`Xóa ${item.productName}`} disabled={pending} onClick={() => { void removeLine(); }}>
+            <TrashIcon weight="regular" aria-hidden="true" className="size-5" />
           </Button>
         </div>
         {item.issue && <p role="status" className="text-sm text-destructive">{item.issue === "OUT_OF_STOCK" ? "Sản phẩm đã hết hàng" : `Chỉ còn ${item.stock} sản phẩm, vui lòng giảm số lượng`}</p>}

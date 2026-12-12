@@ -10,6 +10,18 @@ const nextConfig: NextConfig = {
         port: "",
         pathname: "/**",
       },
+      {
+        protocol: "https",
+        hostname: "cdn2.cellphones.com.vn",
+        port: "",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "bizweb.dktcdn.net",
+        port: "",
+        pathname: "/**",
+      },
     ],
   },
   async rewrites() {

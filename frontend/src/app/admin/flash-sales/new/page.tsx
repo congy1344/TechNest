@@ -100,8 +100,8 @@ function CampaignForm({ userId }: { userId: number }) {
               <legend className="sr-only">{variant.sku}</legend>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h3 className="font-semibold wrap-anywhere">{variant.productName} · {variant.name}</h3>
-                  <p className="text-sm text-muted-foreground">{variant.sku} · Giá gốc {formatVnd(variant.price)} · Tồn {variant.stock}</p>
+                  <h3 className="font-semibold wrap-anywhere">{variant.productName} - {variant.name}</h3>
+                  <p className="text-sm text-muted-foreground">{variant.sku}, Giá gốc {formatVnd(variant.price)}, Tồn {variant.stock}</p>
                 </div>
                 <Button type="button" variant="ghost" className="min-h-11" aria-label={`Bỏ chọn ${variant.sku}`} onClick={() => {
                   setSelected((current) => current.filter(({ id }) => id !== variant.id));

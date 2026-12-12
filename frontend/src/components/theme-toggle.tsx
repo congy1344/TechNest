@@ -17,12 +17,12 @@ export function ThemeToggle() {
       type="button"
       variant="outline"
       size="icon"
-      className="size-9 rounded-[4px]"
+      className="size-9 rounded-lg"
       aria-label={dark ? "Bật giao diện sáng" : "Bật giao diện tối"}
       disabled={!mounted}
       onClick={() => setTheme(dark ? "light" : "dark")}
     >
-      {mounted && (dark ? <SunIcon weight="bold" aria-hidden="true" className="size-4 text-amber-400" /> : <MoonIcon weight="bold" aria-hidden="true" className="size-4" />)}
+      {mounted && (dark ? <SunIcon weight="regular" aria-hidden="true" className="size-4 text-amber-400" /> : <MoonIcon weight="regular" aria-hidden="true" className="size-4" />)}
     </Button>
   );
 }

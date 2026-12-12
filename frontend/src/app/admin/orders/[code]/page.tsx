@@ -144,7 +144,7 @@ function AdminOrderDetail({ userId, code }: { userId: number; code: string }) {
                     <li key={item.variantId} className="flex flex-wrap justify-between gap-x-4 gap-y-2 py-3">
                       <div className="min-w-0">
                         <p className="font-medium wrap-anywhere">{item.productName}</p>
-                        <p className="text-sm text-muted-foreground wrap-anywhere">{item.variantName} · {item.sku}</p>
+                        <p className="text-sm text-muted-foreground wrap-anywhere">{item.variantName} ({item.sku})</p>
                       </div>
                       <div className="tabular-nums sm:text-right">
                         <p className="font-semibold">{formatVnd(item.lineTotal)}</p>

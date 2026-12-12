@@ -91,7 +91,7 @@ function ProductEditor({ id, userId }: { id: number; userId: number }) {
         {detail.archived ? (
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div><dt className="text-muted-foreground">Slug</dt><dd>{detail.slug}</dd></div>
-            <div><dt className="text-muted-foreground">Hãng và danh mục</dt><dd>{detail.product.brand} · {detail.product.category}</dd></div>
+            <div><dt className="text-muted-foreground">Hãng và danh mục</dt><dd>{detail.product.brand} / {detail.product.category}</dd></div>
             <div className="sm:col-span-2"><dt className="text-muted-foreground">Mô tả</dt><dd className="whitespace-pre-wrap">{detail.product.description}</dd></div>
           </dl>
         ) : (
@@ -109,7 +109,7 @@ function ProductEditor({ id, userId }: { id: number; userId: number }) {
         {detail.variants.map((variant) => (
           <article key={variant.id} className="space-y-4 rounded-2xl border bg-card p-5">
             <header className="flex flex-wrap justify-between gap-3">
-              <div className="min-w-0"><h3 className="font-semibold wrap-anywhere">{variant.name}</h3><p className="text-sm text-muted-foreground wrap-anywhere">{variant.sku} · {formatVnd(variant.price)}</p></div>
+              <div className="min-w-0"><h3 className="font-semibold wrap-anywhere">{variant.name}</h3><p className="text-sm text-muted-foreground wrap-anywhere">{variant.sku}, {formatVnd(variant.price)}</p></div>
               <Badge variant="outline" className="h-fit px-3 py-1 tabular-nums">Tồn kho: {variant.stock}</Badge>
             </header>
             {!detail.archived && (

@@ -112,7 +112,7 @@ export function StockEditor({ id, variant, onSaved }: { id: number; variant: Var
   return (
     <form onSubmit={(event) => void submit(event)} aria-busy={pending} className="space-y-2 border-t pt-4">
       <div className="flex flex-wrap items-end gap-3">
-        <Field label={`Điều chỉnh tồn · ${variant.sku}`} error={error}>{(props) => <Input {...props} name="delta" type="number" step="1" min={-2_147_483_648} max={2_147_483_647} required disabled={pending} placeholder="vd: 5 hoặc -2" className="h-11 w-44" />}</Field>
+        <Field label={`Điều chỉnh tồn (${variant.sku})`} error={error}>{(props) => <Input {...props} name="delta" type="number" step="1" min={-2_147_483_648} max={2_147_483_647} required disabled={pending} placeholder="vd: 5 hoặc -2" className="h-11 w-44" />}</Field>
         <Button type="submit" disabled={pending} className="min-h-11">{pending ? "Đang lưu…" : "Áp dụng"}</Button>
       </div>
       {message && <p role="status" className="text-sm text-success">{message}</p>}
