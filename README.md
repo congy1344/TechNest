@@ -41,6 +41,7 @@ flowchart LR
 - **Cart:** Guest cart stored in browser storage and automatically merged into the server cart on login (without duplicating quantities), backed by optimistic updates.
 - **Orders & VNPay Sandbox Integration:** Conditional stock decrements, `clientRequestId` request idempotency, domain state machine + `@Version` concurrency control, HMAC-SHA512 signed VNPay links, row-locked idempotent IPN callbacks, and automatic 15-minute expiry cancellation with stock release.
 - **Verified-Purchase Reviews:** Customers with delivered orders can submit a 1–5 star rating and review per product (shared across variants), aggregated into product rating summaries.
+- **Flash Sale & Real-Time Stock:** Scheduled flash sale campaigns with per-user purchase limits, oversell-proof checkout, and live remaining-slot updates pushed to the storefront over **Server-Sent Events** (`GET /api/catalog/flash-sales/stream`).
 - **Admin Console (`/admin`):** Revenue and low-stock dashboard, order status transitions, product/variant CRUD with idempotent stock adjustments, and flash sale campaign scheduling & monitoring.
 
 ---
@@ -106,10 +107,10 @@ Measured back-to-back on the same packaged JAR (`FLASH_SALE_REDIS_GATE_ENABLED=f
 
 | Suite | Result |
 |---|---|
-| Backend (`./mvnw -B verify` with Testcontainers PostgreSQL + Redis) | **144 / 144** tests passing |
-| Frontend (`eslint`, `tsc --noEmit`, `vitest run`) | **131 / 131** tests passing across 22 files |
+| Backend (`./mvnw -B verify` with Testcontainers PostgreSQL + Redis) | **145 / 145** tests passing |
+| Frontend (`eslint`, `tsc --noEmit`, `vitest run`) | **133 / 133** tests passing across 22 files |
 | OpenAPI Contract Sync | Generated TypeScript schema matches all endpoints cleanly (including 13 admin routes) |
-| Production Build | `npm run build` (Next.js 16.4.6 Turbopack) completes cleanly across all 23 routes |
+| Production Build | `npm run build` (Next.js 16.4.6 Turbopack) completes cleanly across all 24 routes |
 
 ---
 
@@ -137,5 +138,5 @@ cd frontend && npm install && npm run dev
 
 - [x] **Redis Lua Flash-Sale Gate + Rate Limiting:** Offload sold-out `409` rejections to an atomic Redis Lua script and publish a Before/After k6 benchmark.
 - [x] **Observability Stack:** Export Micrometer metrics to Prometheus & Grafana (`p95`/`p99` latency, HikariCP pool saturation, `201` vs. `409` rate).
-- [ ] **Real-Time Flash Sale Stock:** Stream live remaining slots to the Next.js storefront via Server-Sent Events (SSE).
+- [x] **Real-Time Flash Sale Stock:** Stream live remaining slots to the Next.js storefront via Server-Sent Events (SSE).
 - [ ] **CI Browser E2E:** Add Playwright end-to-end checks for core checkout, flash sale, and admin workflows in GitHub Actions.

@@ -29,6 +29,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
 @Transactional(readOnly = true)
@@ -39,10 +41,12 @@ public class FlashSaleService {
 
 	private final JdbcClient jdbcClient;
 	private final Clock clock;
+	private final FlashSaleSseHub sseHub;
 
-	public FlashSaleService(JdbcClient jdbcClient, Clock clock) {
+	public FlashSaleService(JdbcClient jdbcClient, Clock clock, FlashSaleSseHub sseHub) {
 		this.jdbcClient = jdbcClient;
 		this.clock = clock;
+		this.sseHub = sseHub;
 	}
 
 	@Transactional
@@ -104,8 +108,23 @@ public class FlashSaleService {
 					""").param("saleId", id).param("variantId", item.variantId()).param("salePrice", item.salePrice())
 					.param("quota", item.quota()).param("perUserLimit", item.perUserLimit()).update();
 		}
-		return new FlashSale(id, request.name(), request.startsAt(), request.endsAt(), status(request.startsAt(), now),
+		FlashSale created = new FlashSale(id, request.name(), request.startsAt(), request.endsAt(),
+				status(request.startsAt(), now),
 				items(List.of(id)).getOrDefault(id, List.of()).stream().map(AdminFlashSaleItem::item).toList());
+		if (TransactionSynchronizationManager.isSynchronizationActive()) {
+			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+				@Override
+				public void afterCommit() {
+					if (sseHub.hasSubscribers()) {
+						sseHub.publishSnapshot(listCurrent());
+					}
+				}
+			});
+		}
+		else if (sseHub.hasSubscribers()) {
+			sseHub.publishSnapshot(listCurrent());
+		}
+		return created;
 	}
 
 	public List<FlashSale> listCurrent() {

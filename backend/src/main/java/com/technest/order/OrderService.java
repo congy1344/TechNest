@@ -17,6 +17,7 @@ import com.technest.common.ApiException;
 import com.technest.flashsale.FlashSaleDtos.ActiveItem;
 import com.technest.flashsale.FlashSaleRedisGate;
 import com.technest.flashsale.FlashSaleService;
+import com.technest.flashsale.FlashSaleSseHub;
 import com.technest.order.OrderDtos.CheckoutSummary;
 import com.technest.order.OrderDtos.OrderDetail;
 import com.technest.order.OrderDtos.AdminOrderPage;
@@ -47,6 +48,7 @@ public class OrderService {
 	private final CartService carts;
 	private final FlashSaleService flashSales;
 	private final FlashSaleRedisGate flashSaleRedisGate;
+	private final FlashSaleSseHub flashSaleSseHub;
 	private final OrderRepository orders;
 	private final UserRepository users;
 	private final JdbcClient jdbcClient;
@@ -55,11 +57,12 @@ public class OrderService {
 	private final MeterRegistry meterRegistry;
 
 	public OrderService(CartService carts, FlashSaleService flashSales, FlashSaleRedisGate flashSaleRedisGate,
-			OrderRepository orders, UserRepository users, JdbcClient jdbcClient,
+			FlashSaleSseHub flashSaleSseHub, OrderRepository orders, UserRepository users, JdbcClient jdbcClient,
 			TransactionTemplate transactionTemplate, Clock clock, MeterRegistry meterRegistry) {
 		this.carts = carts;
 		this.flashSales = flashSales;
 		this.flashSaleRedisGate = flashSaleRedisGate;
+		this.flashSaleSseHub = flashSaleSseHub;
 		this.orders = orders;
 		this.users = users;
 		this.jdbcClient = jdbcClient;
@@ -161,7 +164,7 @@ public class OrderService {
 			if (order.getItems().stream().anyMatch(item -> item.getFlashSaleItemId() != null)) {
 				carts.lockUser(order.getUser().getId());
 			}
-			List<OrderItem> flashRestores = new ArrayList<>();
+			List<FlashCancelRestore> flashRestores = new ArrayList<>();
 			List<Long> regularVariantIds = new ArrayList<>();
 			for (OrderItem item : order.getItems().stream().sorted(Comparator.comparingLong(OrderItem::getVariantId)).toList()) {
 				if (item.getFlashSaleItemId() != null) {
@@ -170,9 +173,12 @@ public class OrderService {
 							where flash_sale_item_id = :id and user_id = :userId
 							""").param("qty", item.getQuantity()).param("id", item.getFlashSaleItemId())
 							.param("userId", order.getUser().getId()).update();
-					jdbcClient.sql("update flash_sale_items set sold = sold - :qty where id = :id")
-							.param("qty", item.getQuantity()).param("id", item.getFlashSaleItemId()).update();
-					flashRestores.add(item);
+					FlashStock restoredStock = jdbcClient.sql("""
+							update flash_sale_items set sold = sold - :qty where id = :id
+							returning sold, quota
+							""").param("qty", item.getQuantity()).param("id", item.getFlashSaleItemId())
+							.query(FlashStock.class).optional().orElse(null);
+					flashRestores.add(new FlashCancelRestore(item.getFlashSaleItemId(), item.getQuantity(), restoredStock));
 				}
 				else {
 					regularVariantIds.add(item.getVariantId());
@@ -182,8 +188,12 @@ public class OrderService {
 			}
 			long buyerId = order.getUser().getId();
 			afterCommit(() -> {
-				for (OrderItem item : flashRestores) {
-					flashSaleRedisGate.releaseOnCancel(item.getFlashSaleItemId(), buyerId, item.getQuantity());
+				for (FlashCancelRestore restore : flashRestores) {
+					flashSaleRedisGate.releaseOnCancel(restore.itemId(), buyerId, restore.quantity());
+					if (restore.stock() != null) {
+						flashSaleSseHub.publishStockUpdate(restore.itemId(), restore.stock().sold(),
+								restore.stock().quota());
+					}
 				}
 				for (Long variantId : regularVariantIds) {
 					flashSaleRedisGate.evictVariant(variantId);
@@ -296,9 +306,7 @@ public class OrderService {
 		orders.saveAndFlush(order);
 		// Contended rows (flash quota, variant stock) are locked last so their locks are held only until commit;
 		// a failed conditional update rolls back the order inserted above.
-		if (flashItem != null) {
-			reserveFlash(userId, flashItem, request.quantity());
-		}
+		FlashStock flashStock = flashItem != null ? reserveFlash(userId, flashItem, request.quantity()) : null;
 		for (CartItem item : cart.items().stream().sorted(Comparator.comparingLong(CartItem::variantId)).toList()) {
 			int updated = jdbcClient.sql("""
 					update product_variants set stock = stock - :qty where id = :id and stock >= :qty
@@ -328,6 +336,10 @@ public class OrderService {
 					flashSaleRedisGate.evictVariant(variantId);
 				}
 			});
+		}
+		else if (flashStock != null) {
+			long flashItemId = flashItem.itemId();
+			afterCommit(() -> flashSaleSseHub.publishStockUpdate(flashItemId, flashStock.sold(), flashStock.quota()));
 		}
 		return new PlaceResult(OrderDtos.detail(order), true);
 	}
@@ -372,7 +384,7 @@ public class OrderService {
 		return new Cart(List.of(item), sale.salePrice() * quantity, quantity, issue != null);
 	}
 
-	private void reserveFlash(long userId, ActiveItem item, int quantity) {
+	private FlashStock reserveFlash(long userId, ActiveItem item, int quantity) {
 		int usage = jdbcClient.sql("""
 				insert into flash_sale_usages (flash_sale_item_id, user_id, quantity) values (:id, :userId, :q)
 				on conflict (flash_sale_item_id, user_id) do update
@@ -383,16 +395,22 @@ public class OrderService {
 		if (usage != 1) {
 			throw new ApiException(HttpStatus.CONFLICT, limitMessage(item));
 		}
-		int quota = jdbcClient.sql("""
+		return jdbcClient.sql("""
 				update flash_sale_items set sold = sold + :q where id = :id and sold + :q <= quota
-				""").param("q", quantity).param("id", item.itemId()).update();
-		if (quota != 1) {
-			throw new ApiException(HttpStatus.CONFLICT, "Đã hết suất flash sale");
-		}
+				returning sold, quota
+				""").param("q", quantity).param("id", item.itemId())
+				.query(FlashStock.class).optional()
+				.orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "Đã hết suất flash sale"));
 	}
 
 	private String limitMessage(ActiveItem item) {
 		return "Bạn chỉ được mua tối đa " + item.perUserLimit() + " sản phẩm trong flash sale này";
+	}
+
+	private record FlashStock(int sold, int quota) {
+	}
+
+	private record FlashCancelRestore(long itemId, int quantity, FlashStock stock) {
 	}
 
 	public record PlaceResult(OrderDetail order, boolean created) {
