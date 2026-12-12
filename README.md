@@ -10,7 +10,9 @@
 Full-stack e-commerce platform for tech products built with **Java / Spring Boot 4.1**, **Next.js 16**, **PostgreSQL 16**, and **Redis 7**.  
 Core engineering focus: **preventing overselling under high-concurrency flash sales** using a two-layer defense—an atomic **Redis Lua gate** to offload sold-out rejections before hitting the DB pool, backed by **PostgreSQL conditional SQL updates**, lock ordering, `CHECK` constraints, and automated **k6** + **Testcontainers** verification.
 
-[Architecture](#architecture-overview) · [Tech Stack](#tech-stack) · [UI Preview](#ui-preview) · [Oversell Prevention](#flash-sale-oversell-prevention) · [Quick Start](#quick-start) · [Deployment](#deployment)
+**Live Demo:** https://tech-nest-beige.vercel.app/
+
+[Architecture](#architecture-overview) | [Tech Stack](#tech-stack) | [UI Preview](#ui-preview) | [Oversell Prevention](#flash-sale-oversell-prevention) | [Quick Start](#quick-start)
 
 ---
 
@@ -202,7 +204,7 @@ TechNest/
 ├── frontend/         # Next.js 16 App Router storefront & /admin console, OpenAPI types, Vitest + Playwright E2E
 ├── load-test/        # k6 500-VU flash-sale concurrency script and benchmark runbook
 ├── observability/    # Prometheus scrape config and provisioned Grafana dashboard
-├── docs/             # Architecture spec, phase implementation plans, deployment guide, UI screenshots
+├── docs/             # Architecture spec, phase implementation plans, UI screenshots
 ├── .github/          # GitHub Actions CI workflow (backend, frontend, Playwright E2E)
 ├── docker-compose.yml
 └── .env.example
@@ -210,22 +212,8 @@ TechNest/
 
 ---
 
-## Deployment
-
-TechNest supports cloud deployment split across managed free tiers:
-
-- **Database:** Neon PostgreSQL 16 (`DB_SSLMODE=require`)
-- **Backend:** Render Web Service using `backend/Dockerfile` (`Root Directory: backend`, health check `/actuator/health`), with optional Upstash Redis (`REDIS_SSL_ENABLED=true`)
-- **Frontend:** Vercel Next.js deployment (`Root Directory: frontend`) with `BACKEND_URL` pointing to the Render service URL for SSR and same-origin `/api/*` + SSE rewrites
-- **VNPay Return URL:** Set `VNPAY_RETURN_URL=https://<your-vercel-domain>/payment/vnpay-return` on the backend service
-
-Full step-by-step instructions and environment variable tables are in [docs/deploy-render-vercel.md](docs/deploy-render-vercel.md).
-
----
-
 ## Documentation
 
 - [Design Specification](docs/superpowers/specs/2026-11-10-technest-design.md)
 - [Phase Implementation Plans](docs/plans)
-- [Cloud Deployment Guide (Neon + Render + Vercel)](docs/deploy-render-vercel.md)
 - [k6 Flash Sale Load-Test Runbook](load-test/README.md)
