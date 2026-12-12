@@ -46,6 +46,47 @@ flowchart LR
 
 ---
 
+## UI Preview
+
+| Storefront & Live Flash Sale | Catalog Search & Filters |
+|---|---|
+| ![TechNest Storefront Home](docs/screenshots/storefront-home.png) | ![TechNest Catalog Filters](docs/screenshots/products-catalog.png) |
+| **Product Detail & Flash Sale Box** | **Admin Revenue & Inventory Dashboard** |
+| ![TechNest Product Detail](docs/screenshots/product-detail.png) | ![TechNest Admin Dashboard](docs/screenshots/admin-dashboard.png) |
+
+---
+
+## Database Schema (ERD)
+
+Managed with **12 Flyway migrations** (`V1–V12`), enforcing integrity directly in PostgreSQL (`CHECK (stock >= 0)`, `CHECK (sold <= quota)`, unique `(product_id, user_id)` reviews, `tsvector` GIN search, and `JSONB` attributes):
+
+```mermaid
+erDiagram
+  users ||--o{ refresh_tokens : "rotates"
+  users ||--o{ cart_items : "owns"
+  users ||--o{ orders : "places"
+  users ||--o{ flash_sale_usages : "tracks"
+  users ||--o{ product_reviews : "writes"
+
+  categories ||--o{ products : "classifies"
+  brands ||--o{ products : "manufactures"
+  products ||--o{ product_images : "displays"
+  products ||--o{ product_variants : "offers"
+  products ||--o{ product_reviews : "receives"
+
+  product_variants ||--o{ stock_adjustments : "audits"
+  product_variants ||--o{ cart_items : "in_cart"
+  product_variants ||--o{ order_items : "purchased_in"
+  product_variants ||--o{ flash_sale_items : "discounted_in"
+
+  orders ||--|{ order_items : "contains"
+  flash_sales ||--|{ flash_sale_items : "includes"
+  flash_sale_items ||--o{ flash_sale_usages : "caps"
+  flash_sale_items ||--o{ order_items : "applied_to"
+```
+
+---
+
 ## Flash Sale Oversell Prevention
 
 TechNest uses a **two-layer flash-sale defense** to handle burst contention without overselling or exhausting PostgreSQL connections:
@@ -115,7 +156,20 @@ Measured back-to-back on the same packaged JAR (`FLASH_SALE_REDIS_GATE_ENABLED=f
 
 ---
 
-## Quick Start (Local)
+## Quick Start
+
+### Option A — Full-Stack Docker Compose (1 Command)
+
+**Prerequisites:** Docker Desktop / Docker Engine
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+Starts PostgreSQL 16, Redis 7, Spring Boot 4 API (`:8081`), and Next.js 16 standalone storefront (`:3000`) with healthcheck ordering.
+
+### Option B — Local Development
 
 **Prerequisites:** Docker, JDK 21+, Node.js 22+
 
