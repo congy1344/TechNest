@@ -23,6 +23,15 @@ class SmokeTest {
 	JdbcTemplate jdbcTemplate;
 
 	@Test
+	void rootReturnsServiceStatus() {
+		restTestClient.get().uri("/").exchange()
+				.expectStatus().isOk()
+				.expectBody()
+				.jsonPath("$.service").isEqualTo("TechNest API")
+				.jsonPath("$.status").isEqualTo("UP");
+	}
+
+	@Test
 	void healthIsUp() {
 		restTestClient.get().uri("/actuator/health").exchange()
 				.expectStatus().isOk()
