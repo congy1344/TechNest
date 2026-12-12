@@ -6,12 +6,34 @@ import { FilterPanel } from "@/components/catalog/filter-panel";
 import { Pagination } from "@/components/catalog/pagination";
 import { CatalogNavigation, ProductGrid } from "@/components/catalog/product-grid";
 import { SortSelect } from "@/components/catalog/sort-select";
+import { WakeUpNotice } from "@/components/wake-up-notice";
 import { serverApi } from "@/lib/api/server";
 import type { components } from "@/lib/api/schema";
 import { parseFilters, toSearchParams } from "@/lib/catalog/filters";
 import Loading from "./loading";
 
 type ProductsPageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+async function loadCatalog(query: URLSearchParams, filters: ReturnType<typeof parseFilters>) {
+  try {
+    const [productsResult, facetsResult, categoriesResult] = await Promise.all([
+      serverApi.GET("/api/catalog/products", {
+        // Work around the generated Spring query-map wrapper; send the contract's flat keys.
+        params: { query: { params: Object.fromEntries(query) as unknown as components["schemas"]["MultiValueMapStringString"] } },
+        querySerializer: () => query.toString(),
+      }),
+      serverApi.GET("/api/catalog/products/facets", { params: { query: { category: filters.category, q: filters.q } } }),
+      serverApi.GET("/api/catalog/categories"),
+    ]);
+    return {
+      products: productsResult.data,
+      facets: facetsResult.data,
+      categories: categoriesResult.data,
+    };
+  } catch {
+    return null;
+  }
+}
 
 async function ProductListing({ searchParams }: ProductsPageProps) {
   const params = new URLSearchParams();
@@ -21,23 +43,23 @@ async function ProductListing({ searchParams }: ProductsPageProps) {
   }
   const filters = parseFilters(params);
   const query = toSearchParams(filters);
-  const [productsResult, facetsResult, categoriesResult] = await Promise.all([
-    serverApi.GET("/api/catalog/products", {
-      // Work around the generated Spring query-map wrapper; send the contract's flat keys.
-      params: { query: { params: Object.fromEntries(query) as unknown as components["schemas"]["MultiValueMapStringString"] } },
-      querySerializer: () => query.toString(),
-    }),
-    serverApi.GET("/api/catalog/products/facets", { params: { query: { category: filters.category, q: filters.q } } }),
-    serverApi.GET("/api/catalog/categories"),
-  ]);
-  const products = productsResult.data;
-  const facets = facetsResult.data;
-  const categories = categoriesResult.data;
+  const loaded = await loadCatalog(query, filters);
+  const products = loaded?.products;
+  const facets = loaded?.facets;
+  const categories = loaded?.categories;
   const title = categories?.find((category) => category.slug === filters.category)?.name
     ?? (filters.q ? `Kết quả cho "${filters.q}"` : "Tất cả sản phẩm");
 
   if (!products || !facets || !categories) {
-    return <main className="mx-auto w-full max-w-7xl space-y-4 px-4 py-12 md:px-8"><h1 className="text-[32px] font-bold tracking-tight">{title}</h1><p role="alert">Không thể tải danh sách sản phẩm. Vui lòng thử lại hoặc kiểm tra bộ lọc.</p><Link href="/products" className="inline-flex min-h-11 items-center rounded-full bg-primary px-6 text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">Xóa bộ lọc</Link></main>;
+    return (
+      <main className="mx-auto w-full max-w-4xl space-y-6 px-4 py-12 md:px-8">
+        <h1 className="text-[32px] font-bold tracking-tight">{title}</h1>
+        <WakeUpNotice message="Không thể tải danh sách sản phẩm lúc này." />
+        <Link href="/products" className="inline-flex min-h-11 items-center rounded-lg border border-border bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
+          Xóa bộ lọc
+        </Link>
+      </main>
+    );
   }
 
   return (

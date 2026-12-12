@@ -5,19 +5,44 @@ import { ArrowRightIcon, CreditCardIcon, SealCheckIcon, ShieldCheckIcon } from "
 import { ProductGrid, ProductGridSkeleton } from "@/components/catalog/product-grid";
 import { FlashSaleSection } from "@/components/flash-sale/flash-sale-section";
 import { Skeleton } from "@/components/ui/skeleton";
+import { WakeUpNotice } from "@/components/wake-up-notice";
 import { serverApi } from "@/lib/api/server";
 import type { components } from "@/lib/api/schema";
 import { formatVnd } from "@/lib/format";
 
 async function HeroShowcase() {
-  const query = new URLSearchParams({ sort: "newest", size: "1" });
-  const { data } = await serverApi.GET("/api/catalog/products", {
-    // The generated schema wraps Spring's query map in `params`; the wire API uses flat keys.
-    params: { query: { params: Object.fromEntries(query) as unknown as components["schemas"]["MultiValueMapStringString"] } },
-    querySerializer: () => query.toString(),
-  });
-  const featured = data?.items[0];
-  if (!featured) return <Skeleton className="h-[340px] w-full rounded-xl motion-reduce:animate-none" />;
+  let featured = null;
+  try {
+    const query = new URLSearchParams({ sort: "newest", size: "1" });
+    const { data } = await serverApi.GET("/api/catalog/products", {
+      // The generated schema wraps Spring's query map in `params`; the wire API uses flat keys.
+      params: { query: { params: Object.fromEntries(query) as unknown as components["schemas"]["MultiValueMapStringString"] } },
+      querySerializer: () => query.toString(),
+    });
+    featured = data?.items[0] ?? null;
+  } catch {
+    featured = null;
+  }
+  if (!featured) {
+    return (
+      <div className="flex min-h-[300px] flex-col justify-between rounded-xl bg-white/95 p-6 text-[#141A16] shadow-xl">
+        <div className="space-y-2">
+          <p className="text-xs font-semibold tracking-wide text-[#1B4332] uppercase">Trạng thái máy chủ demo</p>
+          <p className="text-lg font-semibold tracking-tight">Đang kết nối dữ liệu sản phẩm...</p>
+          <p className="text-sm leading-relaxed text-[#58635C]">
+            Backend Render Free tự ngủ sau 15 phút không truy cập. Nếu chưa hiện sản phẩm, vui lòng đợi 30–60 giây để máy chủ khởi động lại rồi bấm F5.
+          </p>
+        </div>
+        <Link
+          href="/products"
+          className="inline-flex h-10 w-fit items-center gap-2 rounded-lg bg-[#163024] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1B4332]"
+        >
+          <span>Mở danh mục sản phẩm</span>
+          <ArrowRightIcon weight="bold" aria-hidden="true" className="size-4" />
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <Link
@@ -45,20 +70,37 @@ async function HeroShowcase() {
   );
 }
 
-async function Categories() {
-  const { data } = await serverApi.GET("/api/catalog/categories");
-  if (!data) throw new Error("Không thể tải danh mục. Vui lòng thử lại.");
+async function loadCategories() {
+  try {
+    const res = await serverApi.GET("/api/catalog/categories");
+    const data = res.data;
+    if (!data) return null;
+    const previews = await Promise.all(
+      data.map(async (category) => {
+        try {
+          const q = new URLSearchParams({ category: category.slug, sort: "newest", size: "1" });
+          const prodRes = await serverApi.GET("/api/catalog/products", {
+            params: { query: { params: Object.fromEntries(q) as unknown as components["schemas"]["MultiValueMapStringString"] } },
+            querySerializer: () => q.toString(),
+          });
+          return prodRes.data?.items[0]?.thumbnailUrl ?? null;
+        } catch {
+          return null;
+        }
+      }),
+    );
+    return { data, previews };
+  } catch {
+    return null;
+  }
+}
 
-  const previews = await Promise.all(
-    data.map(async (category) => {
-      const q = new URLSearchParams({ category: category.slug, sort: "newest", size: "1" });
-      const res = await serverApi.GET("/api/catalog/products", {
-        params: { query: { params: Object.fromEntries(q) as unknown as components["schemas"]["MultiValueMapStringString"] } },
-        querySerializer: () => q.toString(),
-      });
-      return res.data?.items[0]?.thumbnailUrl ?? null;
-    }),
-  );
+async function Categories() {
+  const result = await loadCategories();
+  if (!result) {
+    return <WakeUpNotice message="Không thể tải danh mục sản phẩm." />;
+  }
+  const { data, previews } = result;
 
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
@@ -90,15 +132,30 @@ async function Categories() {
   );
 }
 
+async function loadNewArrivals() {
+  try {
+    const query = new URLSearchParams({ sort: "newest", size: "8" });
+    const { data } = await serverApi.GET("/api/catalog/products", {
+      // The generated schema wraps Spring's query map in `params`; the wire API uses flat keys.
+      params: { query: { params: Object.fromEntries(query) as unknown as components["schemas"]["MultiValueMapStringString"] } },
+      querySerializer: () => query.toString(),
+    });
+    return data?.items ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function NewArrivals() {
-  const query = new URLSearchParams({ sort: "newest", size: "8" });
-  const { data } = await serverApi.GET("/api/catalog/products", {
-    // The generated schema wraps Spring's query map in `params`; the wire API uses flat keys.
-    params: { query: { params: Object.fromEntries(query) as unknown as components["schemas"]["MultiValueMapStringString"] } },
-    querySerializer: () => query.toString(),
-  });
-  if (!data) throw new Error("Không thể tải sản phẩm mới. Vui lòng thử lại.");
-  return <ProductGrid products={data.items} />;
+  const items = await loadNewArrivals();
+  if (!items) {
+    return (
+      <p role="status" className="rounded-xl border border-border bg-card px-5 py-4 text-sm text-muted-foreground">
+        Danh sách sản phẩm sẽ tự hiển thị ngay khi máy chủ khởi động xong.
+      </p>
+    );
+  }
+  return <ProductGrid products={items} />;
 }
 
 export default function Home() {
