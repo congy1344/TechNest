@@ -15,8 +15,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - run: chmod +x mvnw
-      - run: ./mvnw -B verify
+      - run: mvn -B verify
 
   frontend:
     runs-on: ubuntu-latest
@@ -75,9 +74,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Build backend JAR
         working-directory: backend
-        run: |
-          chmod +x mvnw
-          ./mvnw -B -DskipTests package
+        run: mvn -B -DskipTests package
       - name: Install frontend dependencies and Playwright Chromium
         working-directory: frontend
         run: |
