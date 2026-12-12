@@ -12,11 +12,14 @@ import java.util.Map;
 import com.technest.catalog.AdminCatalogDtos.*;
 import com.technest.catalog.CatalogDtos.VariantResponse;
 import com.technest.common.ApiException;
+import com.technest.flashsale.FlashSaleRedisGate;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -38,11 +41,13 @@ public class AdminCatalogService {
 	private final JdbcClient jdbc;
 	private final JsonMapper json;
 	private final Clock clock;
+	private final FlashSaleRedisGate flashSaleRedisGate;
 
-	public AdminCatalogService(JdbcClient jdbc, JsonMapper json, Clock clock) {
+	public AdminCatalogService(JdbcClient jdbc, JsonMapper json, Clock clock, FlashSaleRedisGate flashSaleRedisGate) {
 		this.jdbc = jdbc;
 		this.json = json;
 		this.clock = clock;
+		this.flashSaleRedisGate = flashSaleRedisGate;
 	}
 
 	public AdminProductPage list(int page, String query) {
@@ -212,6 +217,17 @@ public class AdminCatalogService {
 				.orElseThrow(() -> fieldError(HttpStatus.CONFLICT, "delta", "Tồn kho sau điều chỉnh vượt giới hạn cho phép"));
 		jdbc.sql("insert into stock_adjustments (variant_id, client_request_id, delta, stock) values (:id, :key, :delta, :stock)")
 				.param("id", variantId).param("key", request.clientRequestId()).param("delta", delta).param("stock", stock).update();
+		if (TransactionSynchronizationManager.isSynchronizationActive()) {
+			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+				@Override
+				public void afterCommit() {
+					flashSaleRedisGate.evictVariant(variantId);
+				}
+			});
+		}
+		else {
+			flashSaleRedisGate.evictVariant(variantId);
+		}
 		return new StockAdjustment(stock);
 	}
 

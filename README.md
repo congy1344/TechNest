@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/congy1344/TechNest/actions/workflows/ci.yml/badge.svg)](https://github.com/congy1344/TechNest/actions/workflows/ci.yml)
 
-Full-stack e-commerce platform for tech products built with **Java / Spring Boot 4**, **Next.js 16**, and **PostgreSQL 16**.  
-Core engineering focus: **preventing overselling under high-concurrency flash sales** using atomic conditional SQL updates, lock ordering, database constraints, and automated **k6** + **Testcontainers** verification.
+Full-stack e-commerce platform for tech products built with **Java / Spring Boot 4**, **Next.js 16**, **PostgreSQL 16**, and **Redis 7**.  
+Core engineering focus: **preventing overselling under high-concurrency flash sales** using a two-layer defense—an atomic **Redis Lua gate** to offload sold-out rejections before hitting the DB pool, backed by **PostgreSQL conditional SQL updates**, lock ordering, `CHECK` constraints, and automated **k6** + **Testcontainers** verification.
 
 > Design & plans: [Design Specification](docs/superpowers/specs/2026-11-10-technest-design.md) | [Phase Plans](docs/plans)
 
@@ -15,6 +15,7 @@ Core engineering focus: **preventing overselling under high-concurrency flash sa
 flowchart LR
   User["Customer / Admin Browser"] -->|"SSR & App Router"| Next["Next.js 16 + TypeScript\n(Tailwind CSS, shadcn/ui, OpenAPI Client)"]
   Next -->|"REST JSON / httpOnly Cookies"| API["Spring Boot 4 REST API\n(Auth, Catalog/FTS, Cart, Orders, Flash Sale, Admin)"]
+  API <-->|"Lua Gate & Rate Limit"| Redis["Redis 7\n(Atomic Lua Scripts, Graceful Fallback)"]
   API -->|"JPA + Conditional SQL\n(Flyway V1-V12)"| PG["PostgreSQL 16\n(GIN Full-Text Search, JSONB, CHECK Constraints)"]
   API <-->|"HMAC-SHA512 Payment & IPN"| VNPay["VNPay Sandbox"]
 ```
@@ -25,16 +26,16 @@ flowchart LR
 
 | Layer | Technologies |
 |---|---|
-| **Backend** | Java, Spring Boot 4, Spring Security, Spring Data JPA, Flyway (12 migrations), Springdoc OpenAPI |
+| **Backend** | Java, Spring Boot 4, Spring Security, Spring Data JPA, Spring Data Redis, Flyway (12 migrations), Springdoc OpenAPI |
 | **Frontend** | Next.js 16, React 19, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, `openapi-typescript` |
-| **Database** | PostgreSQL 16 (`unaccent` + `tsvector` + GIN indexes, JSONB attribute filtering) |
-| **Testing & CI** | JUnit 5, Testcontainers (PostgreSQL), Vitest, k6 (`grafana/k6:1.3.0`), GitHub Actions |
+| **Database & Cache** | PostgreSQL 16 (`unaccent` + `tsvector` + GIN indexes, JSONB attribute filtering), Redis 7 (atomic Lua scripts) |
+| **Testing & CI** | JUnit 5, Testcontainers (PostgreSQL + Redis), Vitest, k6 (`grafana/k6:1.3.0`), GitHub Actions |
 
 ---
 
 ## Key Features
 
-- **Authentication & Security:** User registration/login, 15-minute JWT access tokens, httpOnly refresh-token rotation with reuse detection (revoking the full token family on replay), brute-force throttling, and customer/admin RBAC.
+- **Authentication & Security:** User registration/login, 15-minute JWT access tokens, httpOnly refresh-token rotation with reuse detection (revoking the full token family on replay), distributed Redis-backed login brute-force throttling (`rate_limit_increment.lua` with automatic in-memory fallback), and customer/admin RBAC.
 - **Catalog & Accent-Insensitive Vietnamese Search:** PostgreSQL full-text search (`unaccent` + `tsvector` + GIN) with live autocomplete, brand/price/JSONB spec filters, SSR product detail pages, stock-aware variant selection, and dark mode.
 - **Cart:** Guest cart stored in browser storage and automatically merged into the server cart on login (without duplicating quantities), backed by optimistic updates.
 - **Orders & VNPay Sandbox Integration:** Conditional stock decrements, `clientRequestId` request idempotency, domain state machine + `@Version` concurrency control, HMAC-SHA512 signed VNPay links, row-locked idempotent IPN callbacks, and automatic 15-minute expiry cancellation with stock release.
@@ -45,7 +46,10 @@ flowchart LR
 
 ## Flash Sale Oversell Prevention
 
-Each flash-sale *"Buy Now"* request executes inside a single database transaction containing three conditional statements. If any statement affects `0` rows, the entire transaction rolls back:
+TechNest uses a **two-layer flash-sale defense** to handle burst contention without overselling or exhausting PostgreSQL connections:
+
+1. **Pre-Transaction Redis Lua Gate (`FlashSaleRedisGate`):** Before opening a PostgreSQL transaction or acquiring a HikariCP connection, `OrderService.place(...)` executes an atomic Lua script (`flash_sale_reserve.lua`, lazily seeded via `flash_sale_seed.lua`) to validate idempotent replay keys, campaign window, per-user limit, remaining quota, and remaining stock. Sold-out or over-limit requests immediately return `409 Conflict`, and any subsequent DB rollback or order cancellation/expiry atomically restores counters (`flash_sale_release.lua`). If Redis is unreachable, the gate fails safely to PostgreSQL.
+2. **Authoritative PostgreSQL Guard:** Winning requests proceed into a single PostgreSQL transaction containing three conditional statements. If any statement affects `0` rows, the entire transaction rolls back:
 
 ```sql
 -- 1. Enforce per-user purchase limit
@@ -67,26 +71,33 @@ WHERE id = :id AND stock >= :q;
 
 - **Hard DB Guarantees:** `CHECK (sold <= quota)` and `CHECK (stock >= 0)` prevent negative inventory or overselling even under unexpected code paths.
 - **Deadlock Prevention & Hot-Row Optimization:** Locks are acquired in a deterministic order, keeping high-contention quota and stock row locks until the end of the transaction right before commit.
-- **Consistent Rollback & Restock:** Order cancellations (customer-initiated or expired unpaid VNPay orders) atomically restore quota, per-user usage, and variant stock once.
+- **Consistent Rollback & Restock:** Order cancellations (customer-initiated or expired unpaid VNPay orders) and admin stock edits synchronize Redis after DB commit and atomically restore quota, per-user usage, and variant stock once.
 
-### Concurrency Integration Tests (`FlashSalePurchaseTest` — Testcontainers PostgreSQL)
+### Concurrency Integration Tests (`FlashSalePurchaseTest` & `FlashSaleRedisGateTest` — Testcontainers PostgreSQL + Redis)
 
 - **200 concurrent buyers / 10 flash-sale slots:** Exactly **10** orders created, `sold = 10`, variant stock reduced by **10**.
 - **1 buyer / 20 concurrent requests / per-user limit 2:** Exactly **2** orders created.
 - **Quota higher than physical stock:** Variant stock check blocks before overselling; stock never drops below `0`.
+- **Redis gate lifecycle & fallback:** Verifies atomic Lua quota/per-user enforcement, rollback release, order cancellation restock, and graceful fallback to PostgreSQL when Redis is unavailable.
 
 ### k6 Load Test Benchmark (500 Concurrent VUs vs. 100 Slots)
 
-Executed with [load-test/flash-sale.js](load-test/flash-sale.js) ([runbook](load-test/README.md)) simulating **500 distinct users** sending simultaneous *"Buy Now"* requests for **100 flash-sale slots** (limit 1 per user):
+Executed with [load-test/flash-sale.js](load-test/flash-sale.js) ([runbook](load-test/README.md)) simulating **500 distinct users** sending simultaneous *"Buy Now"* requests for **100 flash-sale slots** (limit 1 per user).
 
-| Run | Orders Created (201) | Rejected (409) | 5xx Errors | `sold` | `place_order` p95 | Phase Duration |
-|---|---:|---:|---:|---:|---:|---:|
-| Baseline Run 1 (cold JVM) | 100 | 400 | 0 | 100 / 100 | 2.09 s | 2.9 s |
-| Baseline Run 2 | 100 | 400 | 0 | 100 / 100 | 1.92 s | 2.7 s |
-| Acceptance Run (2026-11-23) | **100** | **400** | **0** | **100 / 100** | **1.09 s** | **1.4 s** |
+#### A/B Benchmark: PostgreSQL-Only Baseline vs. Redis Lua Gate (`2026-12-12`)
 
-- **Acceptance details:** Passed all k6 thresholds (`p95 < 2s`, `1,008 / 1,008` checks passed, `0` failed requests). Post-run PostgreSQL verification confirmed `100` created orders and inventory decremented cleanly from `120` to `20`. *(Setup + teardown included took 9.7s total).*
-- **Hardware / environment:** Intel i5-11400H (12 threads), 16 GB RAM, Windows 11, Docker Desktop (4 CPUs), single backend JVM (default HikariCP pool of 10), `grafana/k6:1.3.0`, PostgreSQL 16.15 via Testcontainers.
+Measured back-to-back on the same packaged JAR (`FLASH_SALE_REDIS_GATE_ENABLED=false` vs. `true`), cleaning dev DB and flushing Redis between runs:
+
+| Configuration (Warm JVM) | Created (201) | Rejected (409) | 5xx / Failed | `sold` | `place_order` avg | `place_order` med | `place_order` p95 | Rush Phase |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Baseline** (`redis-gate=false`) | 100 | 400 | 0 | 100 / 100 | 684.19 ms | 730.45 ms | 785.50 ms | 1.3 s |
+| **Redis Lua Gate** (`redis-gate=true`) | **100** | **400** | **0** | **100 / 100** | **243.43 ms** (`-64.4%`) | **132.64 ms** (`-81.8%`) | **783.50 ms** | **1.1 s** (`-15.4%`) |
+
+*(Cold JVM Run 1 — Baseline: `avg 986.29 ms`, `med 1.04 s`, `p95 1.15 s`, `1.7 s`; Redis Lua Gate with cold lazy-seed: `avg 872.35 ms`, `med 782.69 ms`, `p95 1.37 s`, `1.7 s`.)*
+
+- **Why `avg` & `med` drop sharply while `p95` stays ~784 ms:** 80% of requests (400 `409` rejections) short-circuit in Redis Lua (~133 ms median) without acquiring a HikariCP connection, while the top 20% (100 winning `201` orders) still execute full PostgreSQL order persistence.
+- **Acceptance & historical baseline:** Passed all k6 thresholds (`p95 < 2s`, `1,008 / 1,008` checks passed, `0 / 1,006` failed requests). Post-run PostgreSQL verification confirmed `100` created orders and inventory decremented cleanly from `120` to `20`. *(Earlier single-run PostgreSQL baseline on `2026-11-23`: `p95 1.09 s`, `1.4 s` phase).*
+- **Hardware / environment:** Intel i5-11400H (12 threads), 16 GB RAM, Windows 11, Docker Desktop, single backend JVM (default HikariCP pool of 10), `grafana/k6:1.3.0`, PostgreSQL 16 + Redis 7.
 
 ---
 
@@ -94,10 +105,10 @@ Executed with [load-test/flash-sale.js](load-test/flash-sale.js) ([runbook](load
 
 | Suite | Result |
 |---|---|
-| Backend (`./mvnw -B verify` with Testcontainers) | **135 / 135** tests passing |
+| Backend (`./mvnw -B verify` with Testcontainers PostgreSQL + Redis) | **142 / 142** tests passing |
 | Frontend (`eslint`, `tsc --noEmit`, `vitest run`) | **131 / 131** tests passing across 22 files |
 | OpenAPI Contract Sync | Generated TypeScript schema matches all endpoints cleanly (including 13 admin routes) |
-| Production Build | `npm run build` (Turbopack) passes on Linux (`Node 22`); on Windows, `npm run build -- --webpack` completes cleanly |
+| Production Build | `npm run build` (Next.js 16.4.6 Turbopack) completes cleanly across all 23 routes |
 
 ---
 
@@ -107,7 +118,7 @@ Executed with [load-test/flash-sale.js](load-test/flash-sale.js) ([runbook](load
 
 ```bash
 cp .env.example .env
-docker compose up -d --wait db
+docker compose up -d --wait db redis
 cd backend && ./mvnw spring-boot:run
 cd frontend && npm install && npm run dev
 ```
@@ -122,7 +133,7 @@ cd frontend && npm install && npm run dev
 
 ## Planned Roadmap
 
-- [ ] **Redis Lua Flash-Sale Gate + Rate Limiting:** Offload sold-out `409` rejections to an atomic Redis Lua script and publish a Before/After k6 benchmark.
+- [x] **Redis Lua Flash-Sale Gate + Rate Limiting:** Offload sold-out `409` rejections to an atomic Redis Lua script and publish a Before/After k6 benchmark.
 - [ ] **Observability Stack:** Export Micrometer metrics to Prometheus & Grafana (`p95`/`p99` latency, HikariCP pool saturation, `201` vs. `409` rate).
 - [ ] **Real-Time Flash Sale Stock:** Stream live remaining slots to the Next.js storefront via Server-Sent Events (SSE).
 - [ ] **CI Browser E2E:** Add Playwright end-to-end checks for core checkout, flash sale, and admin workflows in GitHub Actions.
