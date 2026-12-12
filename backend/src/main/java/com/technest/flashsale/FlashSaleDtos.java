@@ -70,4 +70,7 @@ public final class FlashSaleDtos {
 			int perUserLimit) {
 	}
 
+	public record FlashSaleStockEvent(long itemId, int sold, int quota, int remaining) {
+	}
+
 }

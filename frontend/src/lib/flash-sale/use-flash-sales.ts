@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { ApiError } from "../auth/auth-provider";
@@ -9,7 +9,79 @@ import { ApiError } from "../auth/auth-provider";
 export type FlashSale = components["schemas"]["FlashSale"];
 export type FlashSaleItem = components["schemas"]["FlashSaleItem"];
 
+export interface FlashSaleStockEvent {
+  itemId: number;
+  sold: number;
+  quota: number;
+  remaining: number;
+}
+
+interface StreamListener {
+  onStockUpdate(event: FlashSaleStockEvent): void;
+  onSnapshot(snapshot: FlashSale[]): void;
+}
+
+const streamListeners = new Set<StreamListener>();
+let sharedEventSource: EventSource | null = null;
+
+function subscribeFlashSaleStream(listener: StreamListener): () => void {
+  if (typeof EventSource === "undefined") {
+    return () => {};
+  }
+  streamListeners.add(listener);
+  if (!sharedEventSource) {
+    const source = new EventSource("/api/catalog/flash-sales/stream");
+    source.addEventListener("stock_update", (event) => {
+      try {
+        const parsed = JSON.parse((event as MessageEvent<string>).data) as FlashSaleStockEvent;
+        for (const entry of streamListeners) entry.onStockUpdate(parsed);
+      } catch {
+        // Bỏ qua payload SSE không hợp lệ để không làm gián đoạn luồng nhận sự kiện.
+      }
+    });
+    source.addEventListener("snapshot", (event) => {
+      try {
+        const parsed = JSON.parse((event as MessageEvent<string>).data) as FlashSale[];
+        for (const entry of streamListeners) entry.onSnapshot(parsed);
+      } catch {
+        // Bỏ qua snapshot không hợp lệ; cơ chế polling 15 giây vẫn đồng bộ lại dữ liệu.
+      }
+    });
+    sharedEventSource = source;
+  }
+
+  return () => {
+    streamListeners.delete(listener);
+    if (streamListeners.size === 0 && sharedEventSource) {
+      sharedEventSource.close();
+      sharedEventSource = null;
+    }
+  };
+}
+
+export function applyFlashSaleStockEvent(
+  sales: FlashSale[] | undefined,
+  event: FlashSaleStockEvent,
+): FlashSale[] | undefined {
+  if (!sales) return sales;
+  let changed = false;
+  const next = sales.map((sale) => {
+    let saleChanged = false;
+    const items = sale.items.map((item) => {
+      if (item.id !== event.itemId || (item.sold === event.sold && item.quota === event.quota)) {
+        return item;
+      }
+      saleChanged = true;
+      changed = true;
+      return { ...item, sold: event.sold, quota: event.quota };
+    });
+    return saleChanged ? { ...sale, items } : sale;
+  });
+  return changed ? next : sales;
+}
+
 export function useFlashSales() {
+  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: ["flash-sales"],
     queryFn: async ({ signal }) => {
@@ -36,6 +108,19 @@ export function useFlashSales() {
     schedule();
     return () => clearTimeout(timer);
   }, [data, refetch]);
+
+  useEffect(() => {
+    return subscribeFlashSaleStream({
+      onStockUpdate: (event) => {
+        queryClient.setQueryData<FlashSale[]>(["flash-sales"], (current) =>
+          applyFlashSaleStockEvent(current, event),
+        );
+      },
+      onSnapshot: (snapshot) => {
+        queryClient.setQueryData<FlashSale[]>(["flash-sales"], snapshot);
+      },
+    });
+  }, [queryClient]);
 
   return query;
 }
