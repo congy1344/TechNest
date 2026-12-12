@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { HandbagIcon } from "@phosphor-icons/react";
+import { ArrowsClockwiseIcon, HandbagIcon, SealCheckIcon, ShieldCheckIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { QuantityStepper } from "@/components/cart/quantity-stepper";
 import { FlashSaleBox } from "@/components/flash-sale/flash-sale-box";
@@ -66,32 +66,56 @@ export function BuyBox({ product }: { product: components["schemas"]["ProductDet
 
   return (
     <div className="space-y-6">
-      <header className="space-y-3">
-        <p className="text-sm text-muted-foreground">{product.brand.name}</p>
-        <h1 className="text-[32px] leading-tight font-bold tracking-tight md:text-[40px]">{product.name}</h1>
+      <header className="space-y-2.5">
+        <Badge variant="secondary" className="text-[11px] font-semibold tracking-wider uppercase">{product.brand.name}</Badge>
+        <h1 className="text-[32px] leading-[1.15] font-bold tracking-tight md:text-[40px]">{product.name}</h1>
       </header>
       {current ? (
         <>
-          <div aria-live="polite" aria-atomic="true" className="space-y-3">
-            <p className="text-sm text-muted-foreground">{current.name}</p>
+          <div aria-live="polite" aria-atomic="true" className="space-y-2">
+            <p className="text-sm font-medium text-muted-foreground">{current.name}</p>
             <div className="flex flex-wrap items-center gap-3">
-              <p className="text-[32px] leading-tight font-bold tabular-nums">{formatVnd(current.price)}</p>
-              {discount !== null && <Badge className="rounded-full bg-accent px-3 py-1 text-accent-foreground transition-none">-{discount}%</Badge>}
+              <p className="font-mono text-[32px] leading-tight font-bold tracking-tight tabular-nums">{formatVnd(current.price)}</p>
+              {discount !== null && <Badge variant="discount" className="font-mono">-{discount}%</Badge>}
             </div>
-            {compareAt !== null && compareAt !== undefined && <p className="text-sm text-muted-foreground"><del className="tabular-nums">{formatVnd(compareAt)}</del></p>}
+            {compareAt !== null && compareAt !== undefined && <p className="font-mono text-sm text-muted-foreground"><del className="tabular-nums">{formatVnd(compareAt)}</del></p>}
           </div>
           <Separator />
           <VariantPicker variants={product.variants} current={current} onSelect={selectVariant} />
           {offer && <FlashSaleBox key={offer.item.id} sale={offer.sale} item={offer.item} />}
           <Separator />
-          <p role="status" className={`text-sm font-medium ${current.stock > 0 ? "text-success" : "text-destructive"}`}>
-            {current.stock === 0 ? "Hết hàng" : current.stock <= 5 ? `Chỉ còn ${current.stock}` : "Còn hàng"}
-          </p>
-          <QuantityStepper quantity={quantity} maxQuantity={maxQuantity} disabled={pending || current.stock === 0 || status === "loading"} onChange={(next) => setSelection({ variantId: current.id, quantity: next })} />
-          <Button type="button" disabled={pending || current.stock === 0 || status === "loading"} aria-busy={pending} onClick={() => { void addToCart(); }} className="h-11 w-full gap-2 rounded-full transition-none">
-            <HandbagIcon weight="regular" aria-hidden="true" className="size-5" />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Badge
+              role="status"
+              variant={current.stock === 0 ? "destructive" : current.stock <= 5 ? "warning" : "success"}
+              className="gap-2 px-3 py-1"
+            >
+              <span
+                aria-hidden="true"
+                className={`size-1.5 rounded-full ${current.stock === 0 ? "bg-red-500" : current.stock <= 5 ? "bg-amber-500" : "bg-emerald-500"}`}
+              />
+              {current.stock === 0 ? "Hết hàng" : current.stock <= 5 ? `Chỉ còn ${current.stock}` : "Còn hàng"}
+            </Badge>
+            <QuantityStepper quantity={quantity} maxQuantity={maxQuantity} disabled={pending || current.stock === 0 || status === "loading"} onChange={(next) => setSelection({ variantId: current.id, quantity: next })} />
+          </div>
+          <Button type="button" disabled={pending || current.stock === 0 || status === "loading"} aria-busy={pending} onClick={() => { void addToCart(); }} className="h-12 w-full gap-2.5 rounded-full text-sm font-semibold">
+            <HandbagIcon weight="duotone" aria-hidden="true" className="size-5" />
             {pending ? "Đang thêm…" : "Thêm vào giỏ"}
           </Button>
+          <div className="grid grid-cols-3 gap-2 rounded-2xl border border-border/80 bg-secondary/50 p-3 text-center text-xs text-muted-foreground">
+            <div className="flex flex-col items-center gap-1.5">
+              <SealCheckIcon weight="duotone" aria-hidden="true" className="size-4 text-accent-foreground" />
+              <span className="font-medium text-foreground">Chính hãng 100%</span>
+            </div>
+            <div className="flex flex-col items-center gap-1.5">
+              <ShieldCheckIcon weight="duotone" aria-hidden="true" className="size-4 text-emerald-600 dark:text-emerald-400" />
+              <span className="font-medium text-foreground">Bảo hành 24T</span>
+            </div>
+            <div className="flex flex-col items-center gap-1.5">
+              <ArrowsClockwiseIcon weight="duotone" aria-hidden="true" className="size-4 text-muted-foreground" />
+              <span className="font-medium text-foreground">Đổi trả 30 ngày</span>
+            </div>
+          </div>
         </>
       ) : <p role="status" className="text-sm text-muted-foreground">Sản phẩm chưa có phiên bản để mua.</p>}
     </div>

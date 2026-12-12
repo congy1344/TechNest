@@ -142,10 +142,10 @@ export function SearchBox() {
             type="submit"
             variant="ghost"
             size="icon"
-            className="absolute top-0 left-0 size-11 rounded-lg text-muted-foreground transition-none"
+            className="absolute top-0.5 left-1 size-9 rounded-full text-muted-foreground hover:bg-transparent hover:text-foreground"
             aria-label="Tìm kiếm sản phẩm"
           >
-            <MagnifyingGlassIcon weight="regular" aria-hidden="true" />
+            <MagnifyingGlassIcon weight="duotone" aria-hidden="true" className="size-4" />
           </Button>
           <Input
             ref={input}
@@ -157,8 +157,8 @@ export function SearchBox() {
             aria-controls={expanded ? `${id}-listbox` : undefined}
             aria-activedescendant={activeId}
             autoComplete="off"
-            placeholder="Tìm kiếm sản phẩm…"
-            className="h-11 bg-muted pr-11 pl-11 md:pr-3 [&::-webkit-search-cancel-button]:appearance-none"
+            placeholder="Tìm laptop, điện thoại, phụ kiện…"
+            className="h-10 rounded-full border-border/80 bg-secondary/80 pr-10 pl-10 shadow-none hover:border-foreground/20 focus-visible:bg-card md:pr-9 [&::-webkit-search-cancel-button]:appearance-none"
             value={value}
             onChange={(event) => {
               setValue(event.target.value);
@@ -168,34 +168,51 @@ export function SearchBox() {
             onFocus={() => setOpen(true)}
             onKeyDown={onKeyDown}
           />
+          {value && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="hidden size-8 rounded-full text-muted-foreground hover:text-foreground md:inline-flex md:absolute md:top-1 md:right-1"
+              aria-label="Xóa từ khóa"
+              onClick={() => {
+                setValue("");
+                setResult(null);
+                setActiveIndex(-1);
+                input.current?.focus();
+              }}
+            >
+              <XIcon weight="bold" aria-hidden="true" className="size-3.5" />
+            </Button>
+          )}
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="absolute top-0 right-0 size-11 rounded-lg transition-none md:hidden"
+            className="absolute top-0.5 right-1 size-9 rounded-full md:hidden"
             aria-label="Đóng tìm kiếm"
             onClick={close}
           >
-            <XIcon weight="regular" aria-hidden="true" />
+            <XIcon weight="bold" aria-hidden="true" className="size-4" />
           </Button>
         </div>
         {expanded && (
-          <div className="absolute top-full z-50 mt-2 w-full overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-sm">
-            <ul ref={listbox} id={`${id}-listbox`} role="listbox" aria-label="Gợi ý sản phẩm" className="max-h-[60vh] overflow-y-auto">
+          <div className="absolute top-full z-50 mt-2 w-full overflow-hidden rounded-2xl border border-border/85 bg-popover/98 text-popover-foreground shadow-[0_20px_48px_-16px_rgba(15,23,42,0.22)] backdrop-blur-xl">
+            <ul ref={listbox} id={`${id}-listbox`} role="listbox" aria-label="Gợi ý sản phẩm" className="max-h-[60vh] divide-y divide-border/50 overflow-y-auto p-1.5">
               {suggestions.map((suggestion, index) => (
                 <li
                   id={`${id}-option-${index}`}
                   key={suggestion.slug}
                   role="option"
                   aria-selected={index === activeIndex}
-                  className={`flex min-h-16 cursor-pointer items-center gap-3 p-3 hover:bg-accent hover:text-accent-foreground ${index === activeIndex ? "bg-accent text-accent-foreground" : ""}`}
+                  className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-xl p-2.5 transition-colors hover:bg-accent/70 hover:text-accent-foreground ${index === activeIndex ? "bg-accent text-accent-foreground" : ""}`}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => navigate(suggestion)}
                 >
-                  <Image src={suggestion.thumbnailUrl} alt="" width={48} height={48} sizes="48px" className="size-12 shrink-0 rounded-lg bg-muted object-cover" />
+                  <Image src={suggestion.thumbnailUrl} alt="" width={48} height={48} sizes="48px" className="size-12 shrink-0 rounded-xl bg-muted object-cover ring-1 ring-border/60" />
                   <div className="min-w-0">
-                    <p className="line-clamp-2 text-sm">{suggestion.name}</p>
-                    <p className="text-sm font-bold tabular-nums">{formatVnd(suggestion.priceFrom)}</p>
+                    <p className="line-clamp-2 text-sm font-medium">{suggestion.name}</p>
+                    <p className="font-mono text-sm font-bold tabular-nums">{formatVnd(suggestion.priceFrom)}</p>
                   </div>
                 </li>
               ))}

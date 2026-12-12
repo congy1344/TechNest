@@ -4,15 +4,21 @@ import { statusLabel } from "@/lib/orders/status";
 
 type OrderStatus = components["schemas"]["OrderDetail"]["status"];
 
-const tones: Record<OrderStatus, string> = {
-  PENDING_PAYMENT: "bg-muted text-muted-foreground",
-  PAID: "bg-success/10 text-success",
-  CONFIRMED: "bg-accent text-accent-foreground",
-  SHIPPING: "bg-accent text-accent-foreground",
-  DELIVERED: "bg-success/10 text-success",
-  CANCELLED: "bg-destructive/10 text-destructive",
+const badgeConfig: Record<OrderStatus, { variant: "warning" | "success" | "accent" | "destructive" | "secondary"; dot: string }> = {
+  PENDING_PAYMENT: { variant: "warning", dot: "bg-amber-500" },
+  PAID: { variant: "success", dot: "bg-emerald-500" },
+  CONFIRMED: { variant: "accent", dot: "bg-blue-600 dark:bg-blue-400" },
+  SHIPPING: { variant: "accent", dot: "bg-blue-600 dark:bg-blue-400" },
+  DELIVERED: { variant: "success", dot: "bg-emerald-500" },
+  CANCELLED: { variant: "destructive", dot: "bg-red-500" },
 };
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
-  return <Badge variant="outline" className={`h-auto border-transparent px-3 py-1 transition-none ${tones[status]}`}>{statusLabel(status)}</Badge>;
+  const { variant, dot } = badgeConfig[status];
+  return (
+    <Badge variant={variant} className="gap-1.5 px-3 py-1">
+      <span aria-hidden="true" className={`size-1.5 rounded-full ${dot}`} />
+      {statusLabel(status)}
+    </Badge>
+  );
 }

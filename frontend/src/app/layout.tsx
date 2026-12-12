@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, Geist_Mono } from "next/font/google";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeProvider } from "@/components/theme-provider";
 import { QueryProvider } from "@/components/query-provider";
@@ -37,7 +38,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <AuthProvider>
               <CartProvider>
                 <SiteHeader />
-                {children}
+                <div className="flex-1">{children}</div>
+                <SiteFooter />
                 <Toaster />
               </CartProvider>
             </AuthProvider>

@@ -19,13 +19,22 @@ export function Gallery({ images, name, slug }: { images: string[]; name: string
       }}
     >
       <ViewTransition name={active === 0 && images[0] ? `product-image-${slug}` : undefined} share="product-image" default="none">
-        <div className="relative aspect-square overflow-hidden rounded-2xl bg-muted">
-          {images[active] ? <Image src={images[active]} alt={`${name} — ảnh ${active + 1}`} fill priority={active === 0} sizes="(max-width: 1023px) calc(100vw - 32px), (max-width: 1279px) 52vw, 640px" className="object-cover" /> : <p className="flex h-full items-center justify-center text-sm text-muted-foreground">Chưa có hình ảnh</p>}
+        <div className="surface-bezel">
+          <div className="relative aspect-square overflow-hidden rounded-[22px] bg-card ring-1 ring-border/75">
+            {images[active] ? <Image src={images[active]} alt={`${name} — ảnh ${active + 1}`} fill priority={active === 0} sizes="(max-width: 1023px) calc(100vw - 32px), (max-width: 1279px) 52vw, 640px" className="object-cover" /> : <p className="flex h-full items-center justify-center text-sm text-muted-foreground">Chưa có hình ảnh</p>}
+          </div>
         </div>
       </ViewTransition>
       <div className="flex gap-3 overflow-x-auto p-1" aria-label="Chọn ảnh sản phẩm">
         {images.map((src, index) => (
-          <button key={`${src}-${index}`} type="button" aria-label={`Xem ảnh ${index + 1} của ${name}`} aria-pressed={index === active} onClick={() => setActive(index)} className={`relative size-20 shrink-0 overflow-hidden rounded-lg border-2 bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${index === active ? "border-accent-foreground" : "border-transparent"}`}>
+          <button
+            key={`${src}-${index}`}
+            type="button"
+            aria-label={`Xem ảnh ${index + 1} của ${name}`}
+            aria-pressed={index === active}
+            onClick={() => setActive(index)}
+            className={`relative size-20 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 bg-card transition-[transform,border-color,opacity,box-shadow] duration-200 ease-(--ease-spring) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${index === active ? "border-accent-foreground shadow-sm ring-2 ring-accent-foreground/20" : "border-border/80 opacity-75 hover:opacity-100"}`}
+          >
             <Image src={src} alt="" fill sizes="80px" className="object-cover" />
           </button>
         ))}

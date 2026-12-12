@@ -50,25 +50,25 @@
 }
 
 :root {
-  --background: #FBFBFA;
-  --foreground: #0B0B0C;
+  --background: #F6F7F9;
+  --foreground: #090A0D;
   --card: #FFFFFF;
-  --card-foreground: #0B0B0C;
+  --card-foreground: #090A0D;
   --popover: #FFFFFF;
-  --popover-foreground: #0B0B0C;
-  --primary: #0B0B0C;
+  --popover-foreground: #090A0D;
+  --primary: #090A0D;
   --primary-foreground: #FFFFFF;
-  --secondary: #F3F3F1;
-  --secondary-foreground: #0B0B0C;
-  --muted: #F3F3F1;
-  --muted-foreground: #5F5F5C;
-  --accent: #E8F0FF;
-  --accent-foreground: #0A56D6;
+  --secondary: #ECEFF4;
+  --secondary-foreground: #090A0D;
+  --muted: #ECEFF4;
+  --muted-foreground: #525866;
+  --accent: #E8F0FE;
+  --accent-foreground: #1D4ED8;
   --destructive: #DC2626;
   --success: #15803D;
-  --border: #ECECEA;
-  --input: #ECECEA;
-  --ring: #0A56D6;
+  --border: #DDE2EA;
+  --input: #CFD6E2;
+  --ring: #1D4ED8;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -79,49 +79,50 @@
   --duration-base: 250ms;
   --duration-slow: 400ms;
   --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
   --sidebar: #FFFFFF;
-  --sidebar-foreground: #0B0B0C;
-  --sidebar-primary: #0B0B0C;
+  --sidebar-foreground: #090A0D;
+  --sidebar-primary: #090A0D;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #E8F0FF;
-  --sidebar-accent-foreground: #0A56D6;
-  --sidebar-border: #ECECEA;
-  --sidebar-ring: #0A56D6;
+  --sidebar-accent: #E8F0FE;
+  --sidebar-accent-foreground: #1D4ED8;
+  --sidebar-border: #DDE2EA;
+  --sidebar-ring: #1D4ED8;
 }
 
 .dark {
-  --background: #0B0B0C;
-  --foreground: #F5F5F4;
-  --card: #141416;
-  --card-foreground: #F5F5F4;
-  --popover: #141416;
-  --popover-foreground: #F5F5F4;
-  --primary: #F5F5F4;
-  --primary-foreground: #0B0B0C;
-  --secondary: #1C1C1F;
-  --secondary-foreground: #F5F5F4;
-  --muted: #1C1C1F;
-  --muted-foreground: #A1A1A6;
-  --accent: #14233D;
-  --accent-foreground: #7FB0FF;
+  --background: #090A0D;
+  --foreground: #F8FAFC;
+  --card: #12141A;
+  --card-foreground: #F8FAFC;
+  --popover: #12141A;
+  --popover-foreground: #F8FAFC;
+  --primary: #F8FAFC;
+  --primary-foreground: #090A0D;
+  --secondary: #1A1D25;
+  --secondary-foreground: #F8FAFC;
+  --muted: #1A1D25;
+  --muted-foreground: #9BA3B4;
+  --accent: #172544;
+  --accent-foreground: #7AA7FF;
   --destructive: #F87171;
   --success: #4ADE80;
-  --border: #26262A;
-  --input: #26262A;
-  --ring: #7FB0FF;
+  --border: #252A36;
+  --input: #303746;
+  --ring: #7AA7FF;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: #141416;
-  --sidebar-foreground: #F5F5F4;
-  --sidebar-primary: #F5F5F4;
-  --sidebar-primary-foreground: #0B0B0C;
-  --sidebar-accent: #14233D;
-  --sidebar-accent-foreground: #7FB0FF;
-  --sidebar-border: #26262A;
-  --sidebar-ring: #7FB0FF;
+  --sidebar: #12141A;
+  --sidebar-foreground: #F8FAFC;
+  --sidebar-primary: #F8FAFC;
+  --sidebar-primary-foreground: #090A0D;
+  --sidebar-accent: #172544;
+  --sidebar-accent-foreground: #7AA7FF;
+  --sidebar-border: #252A36;
+  --sidebar-ring: #7AA7FF;
 }
 
 ::view-transition {
@@ -184,5 +185,45 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+@keyframes live-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.82);
+  }
+}
+
+@layer utilities {
+  .bg-tech-grid {
+    background-image: radial-gradient(color-mix(in oklch, var(--foreground) 11%, transparent) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+
+  .surface-bezel {
+    @apply rounded-[28px] bg-secondary/75 p-1.5 ring-1 ring-border/80;
+  }
+
+  .surface-card {
+    @apply rounded-[22px] bg-card ring-1 ring-border/75 shadow-[0_1px_2px_rgba(15,23,42,0.04)];
+  }
+
+  .surface-card-hover {
+    @apply transition-[transform,box-shadow,border-color] duration-300 ease-(--ease-spring) hover:-translate-y-1 hover:shadow-[0_16px_32px_-12px_rgba(15,23,42,0.14)] dark:hover:shadow-[0_18px_36px_-12px_rgba(0,0,0,0.55)] motion-reduce:transform-none motion-reduce:transition-none;
+  }
+
+  .animate-live-dot {
+    animation: live-pulse 1.8s var(--ease-spring) infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-live-dot {
+    animation: none;
   }
 }

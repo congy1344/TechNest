@@ -60,8 +60,8 @@ export function CartDrawer() {
             <SheetTitle className="text-xl font-bold tracking-tight">Giỏ hàng ({count})</SheetTitle>
             <SheetDescription className="sr-only">Xem và chỉnh sửa sản phẩm trong giỏ hàng.</SheetDescription>
           </SheetHeader>
-          <SheetClose render={<Button type="button" variant="ghost" size="icon" className="absolute top-2 right-3 size-11 rounded-full transition-none" />} aria-label="Đóng giỏ hàng">
-            <XIcon weight="regular" aria-hidden="true" className="size-6" />
+          <SheetClose render={<Button type="button" variant="outline" size="icon" className="absolute top-3 right-3 size-9 rounded-full" />} aria-label="Đóng giỏ hàng">
+            <XIcon weight="bold" aria-hidden="true" className="size-4" />
           </SheetClose>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
             {isLoading ? <CartSkeleton /> : !cart ? <p role="status" className="py-8 text-center text-muted-foreground">Không thể tải giỏ hàng. Vui lòng thử lại sau.</p> : <>
@@ -71,7 +71,7 @@ export function CartDrawer() {
           </div>
           <SheetFooter className="border-t border-border">
             {cart && !isLoading && <CartSubtotal subtotal={cart.subtotal} />}
-            <Button nativeButton={false} render={<Link href="/cart" onClick={close} />} className="h-11 w-full rounded-full transition-none">Xem giỏ hàng</Button>
+            <Button nativeButton={false} render={<Link href="/cart" onClick={close} />} className="h-12 w-full rounded-full font-semibold">Xem giỏ hàng</Button>
           </SheetFooter>
           <Toaster id="cart-drawer" containerAriaLabel="Thông báo giỏ hàng" />
         </Dialog.Popup>
