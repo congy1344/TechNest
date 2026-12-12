@@ -1,11 +1,16 @@
 # TechNest
 
 [![CI](https://github.com/congy1344/TechNest/actions/workflows/ci.yml/badge.svg)](https://github.com/congy1344/TechNest/actions/workflows/ci.yml)
+![Java 21](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)
+![Spring Boot 4.1](https://img.shields.io/badge/Spring_Boot-4.1-6DB33F?logo=springboot&logoColor=white)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
+![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![Redis 7](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
 
-Full-stack e-commerce platform for tech products built with **Java / Spring Boot 4**, **Next.js 16**, **PostgreSQL 16**, and **Redis 7**.  
+Full-stack e-commerce platform for tech products built with **Java / Spring Boot 4.1**, **Next.js 16**, **PostgreSQL 16**, and **Redis 7**.  
 Core engineering focus: **preventing overselling under high-concurrency flash sales** using a two-layer defense—an atomic **Redis Lua gate** to offload sold-out rejections before hitting the DB pool, backed by **PostgreSQL conditional SQL updates**, lock ordering, `CHECK` constraints, and automated **k6** + **Testcontainers** verification.
 
-> Design & plans: [Design Specification](docs/superpowers/specs/2026-11-10-technest-design.md) | [Phase Plans](docs/plans)
+[Architecture](#architecture-overview) · [Tech Stack](#tech-stack) · [UI Preview](#ui-preview) · [Oversell Prevention](#flash-sale-oversell-prevention) · [Quick Start](#quick-start) · [Deployment](#deployment)
 
 ---
 
@@ -13,10 +18,10 @@ Core engineering focus: **preventing overselling under high-concurrency flash sa
 
 ```mermaid
 flowchart LR
-  User["Customer / Admin Browser"] -->|"SSR & App Router"| Next["Next.js 16 + TypeScript\n(Tailwind CSS, shadcn/ui, OpenAPI Client)"]
-  Next -->|"REST JSON / httpOnly Cookies"| API["Spring Boot 4 REST API\n(Auth, Catalog/FTS, Cart, Orders, Flash Sale, Admin)"]
+  User["Customer / Admin Browser"] -->|"SSR & App Router"| Next["Next.js 16 + TypeScript\n(Tailwind CSS, Base UI, OpenAPI Client)"]
+  Next -->|"REST JSON / httpOnly Cookies"| API["Spring Boot 4.1 REST API\n(Auth, Catalog/FTS, Cart, Orders, Flash Sale, Admin)"]
   API <-->|"Lua Gate & Rate Limit"| Redis["Redis 7\n(Atomic Lua Scripts, Graceful Fallback)"]
-  API -->|"JPA + Conditional SQL\n(Flyway V1-V12)"| PG["PostgreSQL 16\n(GIN Full-Text Search, JSONB, CHECK Constraints)"]
+  API -->|"JPA + Conditional SQL\n(Flyway V1-V13)"| PG["PostgreSQL 16\n(GIN Full-Text Search, JSONB, CHECK Constraints)"]
   API <-->|"HMAC-SHA512 Payment & IPN"| VNPay["VNPay Sandbox"]
 ```
 
@@ -26,8 +31,8 @@ flowchart LR
 
 | Layer | Technologies |
 |---|---|
-| **Backend** | Java, Spring Boot 4, Spring Security, Spring Data JPA, Spring Data Redis, Flyway (12 migrations), Springdoc OpenAPI |
-| **Frontend** | Next.js 16, React 19, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, `openapi-typescript` |
+| **Backend** | Java 21, Spring Boot 4.1, Spring Security, Spring Data JPA, Spring Data Redis, Flyway (13 migrations), Springdoc OpenAPI |
+| **Frontend** | Next.js 16, React 19, TypeScript, Tailwind CSS 4, Base UI / shadcn, Phosphor Icons, TanStack Query, `openapi-typescript` |
 | **Database & Cache** | PostgreSQL 16 (`unaccent` + `tsvector` + GIN indexes, JSONB attribute filtering), Redis 7 (atomic Lua scripts) |
 | **Observability** | Spring Boot Actuator, Micrometer + Prometheus (`/actuator/prometheus`), Grafana (pre-provisioned dashboard) |
 | **Testing & CI** | JUnit 5, Testcontainers (PostgreSQL + Redis), Vitest, Playwright, k6 (`grafana/k6:1.3.0`), GitHub Actions |
@@ -58,7 +63,7 @@ flowchart LR
 
 ## Database Schema (ERD)
 
-Managed with **12 Flyway migrations** (`V1–V12`), enforcing integrity directly in PostgreSQL (`CHECK (stock >= 0)`, `CHECK (sold <= quota)`, unique `(product_id, user_id)` reviews, `tsvector` GIN search, and `JSONB` attributes):
+Managed with **13 Flyway migrations** (`V1–V13`), enforcing integrity directly in PostgreSQL (`CHECK (stock >= 0)`, `CHECK (sold <= quota)`, unique `(product_id, user_id)` reviews, `tsvector` GIN search, and `JSONB` attributes):
 
 ```mermaid
 erDiagram
@@ -148,7 +153,7 @@ Measured back-to-back on the same packaged JAR (`FLASH_SALE_REDIS_GATE_ENABLED=f
 
 | Suite | Result |
 |---|---|
-| Backend (`./mvnw -B verify` with Testcontainers PostgreSQL + Redis) | **145 / 145** tests passing |
+| Backend (`./mvnw -B verify` with Testcontainers PostgreSQL + Redis) | **146 / 146** tests passing |
 | Frontend (`eslint`, `tsc --noEmit`, `vitest run`) | **133 / 133** tests passing across 22 files |
 | Browser E2E (`npm run test:e2e` with Playwright Chromium) | **3 / 3** E2E specs passing (guest cart merge + COD checkout, flash sale + live SSE, admin dashboard/order lifecycle) |
 | OpenAPI Contract Sync | Generated TypeScript schema matches all endpoints cleanly (including 13 admin routes) |
@@ -185,13 +190,42 @@ cd frontend && npm install && npm run dev
 - **Admin Demo:** Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` before starting the backend, then sign in and navigate to `/admin` (supports creating products/variants, scheduling flash sales, managing orders, and viewing revenue analytics).
 - **Observability Stack (Optional):** Run `docker compose --profile observability up -d` to launch Prometheus (`http://localhost:9090`) and Grafana (`http://localhost:3001`, default `admin` / `admin`) with the pre-provisioned **TechNest — Flash Sale & API Observability** dashboard (`POST /api/orders` `201` vs. `409` rate, `p50`/`p95`/`p99` latency, Redis gate decisions, HikariCP pool saturation, JVM/CPU).
 
-*(50 demo tech products use real brand/model names with illustrative pricing and placeholder photography documented in [docs/seed-images.md](docs/seed-images.md).)*
+*(50 seeded tech products use real brand/model names with illustrative pricing and model-specific product packshots applied via `V13__accurate_product_images.sql`.)*
 
 ---
 
-## Planned Roadmap
+## Repository Structure
 
-- [x] **Redis Lua Flash-Sale Gate + Rate Limiting:** Offload sold-out `409` rejections to an atomic Redis Lua script and publish a Before/After k6 benchmark.
-- [x] **Observability Stack:** Export Micrometer metrics to Prometheus & Grafana (`p95`/`p99` latency, HikariCP pool saturation, `201` vs. `409` rate).
-- [x] **Real-Time Flash Sale Stock:** Stream live remaining slots to the Next.js storefront via Server-Sent Events (SSE).
-- [x] **CI Browser E2E:** Add Playwright end-to-end checks for core checkout, flash sale, and admin workflows in GitHub Actions.
+```text
+TechNest/
+├── backend/          # Spring Boot 4.1 API, Flyway V1–V13 migrations, Redis Lua scripts, JUnit/Testcontainers tests
+├── frontend/         # Next.js 16 App Router storefront & /admin console, OpenAPI types, Vitest + Playwright E2E
+├── load-test/        # k6 500-VU flash-sale concurrency script and benchmark runbook
+├── observability/    # Prometheus scrape config and provisioned Grafana dashboard
+├── docs/             # Architecture spec, phase implementation plans, deployment guide, UI screenshots
+├── .github/          # GitHub Actions CI workflow (backend, frontend, Playwright E2E)
+├── docker-compose.yml
+└── .env.example
+```
+
+---
+
+## Deployment
+
+TechNest supports cloud deployment split across managed free tiers:
+
+- **Database:** Neon PostgreSQL 16 (`DB_SSLMODE=require`)
+- **Backend:** Render Web Service using `backend/Dockerfile` (`Root Directory: backend`, health check `/actuator/health`), with optional Upstash Redis (`REDIS_SSL_ENABLED=true`)
+- **Frontend:** Vercel Next.js deployment (`Root Directory: frontend`) with `BACKEND_URL` pointing to the Render service URL for SSR and same-origin `/api/*` + SSE rewrites
+- **VNPay Return URL:** Set `VNPAY_RETURN_URL=https://<your-vercel-domain>/payment/vnpay-return` on the backend service
+
+Full step-by-step instructions and environment variable tables are in [docs/deploy-render-vercel.md](docs/deploy-render-vercel.md).
+
+---
+
+## Documentation
+
+- [Design Specification](docs/superpowers/specs/2026-11-10-technest-design.md)
+- [Phase Implementation Plans](docs/plans)
+- [Cloud Deployment Guide (Neon + Render + Vercel)](docs/deploy-render-vercel.md)
+- [k6 Flash Sale Load-Test Runbook](load-test/README.md)
