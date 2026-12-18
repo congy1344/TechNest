@@ -304,10 +304,10 @@ export default function Home() {
         </div>
       </section>
 
-      <section aria-label="Ưu đãi và cam kết dịch vụ" className="bg-surface-black text-white">
+      <div className="bg-surface-black text-white">
         <div className="mx-auto w-full max-w-7xl space-y-12 px-4 py-14 md:px-8 md:py-16">
           <Suspense fallback={null}><FlashSaleSection /></Suspense>
-          <div className="grid gap-8 border-t border-white/15 pt-10 md:grid-cols-3 md:gap-10">
+          <section aria-label="Cam kết dịch vụ" className="grid gap-8 border-t border-white/15 pt-10 md:grid-cols-3 md:gap-10">
             {proHighlights.map((item) => (
               <div key={item.title} className="space-y-1.5 text-center md:text-left">
                 <h2 className="text-[21px] leading-[1.19] font-semibold tracking-[-0.015em] text-white">
@@ -316,9 +316,9 @@ export default function Home() {
                 <p className="text-sm leading-relaxed text-[#A1A1A6]">{item.detail}</p>
               </div>
             ))}
-          </div>
+          </section>
         </div>
-      </section>
+      </div>
 
       <section aria-labelledby="setup-guides-title" className="bg-background">
         <div className="mx-auto w-full max-w-7xl space-y-6 px-4 pt-16 pb-10 md:px-8 md:pt-20">
