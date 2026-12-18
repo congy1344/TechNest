@@ -15,7 +15,7 @@ export function CartSubtotal({ subtotal }: { subtotal: number }) {
   return (
     <div className="flex items-center justify-between gap-4">
       <span>Tạm tính</span>
-      <span aria-live="polite" aria-atomic="true" className="grid text-lg font-bold tabular-nums">
+      <span aria-live="polite" aria-atomic="true" className="tnum grid text-lg font-semibold">
         <AnimatePresence initial={false}>
           <motion.span key={subtotal} className="col-start-1 row-start-1" initial={reducedMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: reducedMotion ? 1 : 0 }} transition={{ duration: reducedMotion ? 0 : durations.fast, ease: easeOutSoft }}>{formatVnd(subtotal)}</motion.span>
         </AnimatePresence>
@@ -31,15 +31,15 @@ export function CartSummary({ cart }: { cart: components["schemas"]["Cart"] }) {
     ? "Thêm sản phẩm vào giỏ hàng để đặt hàng."
     : cart.hasIssues ? "Vui lòng giảm số lượng hoặc xóa sản phẩm có cảnh báo trước khi đặt hàng." : null;
   return (
-    <aside aria-label="Tóm tắt giỏ hàng" className="space-y-5 self-start rounded-xl border border-border bg-card p-6 text-card-foreground lg:sticky lg:top-24">
-      <h2 className="text-xl font-bold tracking-tight">Tóm tắt đơn hàng</h2>
+    <aside aria-label="Tóm tắt giỏ hàng" className="space-y-5 self-start rounded-[18px] border border-border bg-card p-6 text-card-foreground lg:sticky lg:top-24">
+      <h2 className="text-xl font-semibold tracking-tight">Tóm tắt đơn hàng</h2>
       <CartSubtotal subtotal={cart.subtotal} />
       <p className="text-sm text-muted-foreground">Phí vận chuyển: Tính ở bước thanh toán</p>
       <Separator />
       {explanation ? (
-        <Button type="button" disabled aria-describedby={explanationId} className="h-11 w-full rounded-lg font-semibold">Đặt hàng</Button>
+        <Button type="button" disabled aria-describedby={explanationId} className="h-11 w-full rounded-full font-medium">Đặt hàng</Button>
       ) : (
-        <Button nativeButton={false} render={<Link href={status === "guest" ? "/login?next=/checkout" : "/checkout"} />} className="h-11 w-full rounded-lg font-semibold">Đặt hàng</Button>
+        <Button nativeButton={false} render={<Link href={status === "guest" ? "/login?next=/checkout" : "/checkout"} />} className="h-11 w-full rounded-full font-medium">Đặt hàng</Button>
       )}
       {explanation && <p id={explanationId} className="text-sm text-muted-foreground">{explanation}</p>}
     </aside>

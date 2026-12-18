@@ -82,12 +82,12 @@ async function ProductContent({ params }: ProductPageProps) {
         </div>
       </div>
       <div className="mt-12 space-y-12 border-t pt-12 md:mt-16 md:pt-16">
-        <section aria-labelledby="product-description" className="max-w-3xl space-y-6">
-          <h2 id="product-description" className="text-2xl font-bold tracking-tight">Mô tả sản phẩm</h2>
+        <section aria-labelledby="product-description" className="max-w-3xl space-y-5">
+          <h2 id="product-description" className="text-2xl font-normal tracking-[-0.02em]">Mô tả sản phẩm</h2>
           <p className="leading-relaxed whitespace-pre-line text-muted-foreground">{product.description}</p>
         </section>
-        <section aria-labelledby="product-specs" className="max-w-3xl space-y-6">
-          <h2 id="product-specs" className="text-2xl font-bold tracking-tight">Thông số kỹ thuật</h2>
+        <section aria-labelledby="product-specs" className="max-w-4xl space-y-5">
+          <h2 id="product-specs" className="text-2xl font-normal tracking-[-0.02em]">Thông số kỹ thuật</h2>
           <SpecTable specs={product.specs} />
         </section>
         <ProductReviews key={slug} slug={slug} />

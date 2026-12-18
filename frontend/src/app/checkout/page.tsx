@@ -175,7 +175,7 @@ function CheckoutContent() {
 export default function CheckoutPage() {
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 space-y-8 px-4 py-12 md:px-8 lg:py-16">
-      <h1 className="text-[32px] leading-tight font-bold tracking-tight md:text-[40px]">Thanh toán</h1>
+      <h1 className="text-[32px] leading-tight font-semibold tracking-[-0.02em] md:text-[40px]">Thanh toán</h1>
       <Suspense fallback={<CheckoutSkeleton />}><CheckoutContent /></Suspense>
     </main>
   );

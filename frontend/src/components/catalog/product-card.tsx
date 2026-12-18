@@ -15,9 +15,9 @@ export function ProductCard({ product, priority = false }: { product: components
     <Link
       href={`/products/${product.slug}`}
       prefetch={true}
-      className="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground transition-[transform,box-shadow,border-color] duration-200 ease-(--ease-spring) hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+      className="group apple-tile-hover flex min-w-0 flex-col overflow-hidden rounded-[18px] border border-border/70 bg-card text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
     >
-      <div className="relative aspect-square overflow-hidden bg-white p-4">
+      <div className="studio-stage relative aspect-square overflow-hidden p-4">
         <ViewTransition name={`product-image-${product.slug}`} share="product-image" default="none">
           <div className="relative size-full">
             {/* Decorative: the product name is already the link's text, so an alt would be read twice. */}
@@ -27,33 +27,33 @@ export function ProductCard({ product, priority = false }: { product: components
               fill
               sizes="(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) 33vw, (max-width: 1279px) 25vw, 288px"
               priority={priority}
-              className={`object-contain p-3 transition-transform duration-300 ease-(--ease-spring) motion-safe:group-hover:scale-105 motion-reduce:transition-none ${product.inStock ? "" : "opacity-45 grayscale-[35%]"}`}
+              className={`object-contain p-3 transition-transform duration-300 ease-(--ease-out-expo) motion-safe:group-hover:scale-105 motion-reduce:transition-none ${product.inStock ? "" : "opacity-45 grayscale-[35%]"}`}
             />
           </div>
         </ViewTransition>
         {discount !== null && (
-          <Badge variant="discount" className="absolute top-2.5 left-2.5">
+          <Badge variant="discount" className="absolute top-3 left-3">
             -{discount}%
           </Badge>
         )}
         {!product.inStock && (
-          <Badge variant="secondary" className="absolute right-2.5 bottom-2.5">
+          <Badge variant="secondary" className="absolute right-3 bottom-3">
             Hết hàng
           </Badge>
         )}
       </div>
-      <div className="flex flex-1 flex-col border-t border-border/60 p-4">
-        <p className="text-xs font-medium text-muted-foreground">{product.brandName}</p>
-        <h3 className="mt-1.5 line-clamp-2 min-h-12 text-base leading-6 font-semibold tracking-tight transition-colors group-hover:text-primary">
+      <div className="flex flex-1 flex-col border-t border-border p-4">
+        <p className="text-xs text-muted-foreground">{product.brandName}</p>
+        <h3 className="mt-1 line-clamp-2 min-h-12 text-base leading-6 font-semibold tracking-[-0.015em] transition-colors group-hover:text-link">
           {product.name}
         </h3>
-        <div className="mt-4">
+        <div className="mt-3">
           <div className="flex flex-wrap items-baseline gap-x-1.5 text-sm">
             {product.hasPriceRange && <span className="text-xs text-muted-foreground">Từ</span>}
-            <span className="text-base font-bold tracking-tight tabular-nums">{formatVnd(product.priceFrom)}</span>
+            <span className="tnum text-base font-semibold tracking-tight text-foreground">{formatVnd(product.priceFrom)}</span>
           </div>
-          <p className="mt-0.5 min-h-4 text-xs text-muted-foreground">
-            {compareAt !== null && <del className="tabular-nums">{formatVnd(compareAt)}</del>}
+          <p className="tnum mt-0.5 min-h-4 text-xs text-muted-foreground">
+            {compareAt !== null && <del>{formatVnd(compareAt)}</del>}
           </p>
         </div>
       </div>

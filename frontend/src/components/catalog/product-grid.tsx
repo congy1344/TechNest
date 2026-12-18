@@ -49,13 +49,13 @@ export function ProductGridSkeleton({ count = 24 }: { count?: number }) {
   return (
     <div role="status" aria-label="Đang tải sản phẩm" className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
       {Array.from({ length: count }, (_, index) => (
-        <div key={index} aria-hidden="true" className="overflow-hidden rounded-2xl border bg-card">
+        <div key={index} aria-hidden="true" className="overflow-hidden rounded-[18px] border border-border/70 bg-card">
           <Skeleton className="aspect-square rounded-none motion-reduce:animate-none" />
           <div className="p-4">
-            <Skeleton className="h-4 w-16 motion-reduce:animate-none" />
+            <Skeleton className="h-3.5 w-16 motion-reduce:animate-none" />
             <Skeleton className="mt-2 h-12 w-full motion-reduce:animate-none" />
-            <Skeleton className="mt-4 h-5 w-24 motion-reduce:animate-none" />
-            <Skeleton className="mt-1 h-5 w-20 motion-reduce:animate-none" />
+            <Skeleton className="mt-3 h-5 w-24 motion-reduce:animate-none" />
+            <Skeleton className="mt-1 h-4 w-20 motion-reduce:animate-none" />
           </div>
         </div>
       ))}

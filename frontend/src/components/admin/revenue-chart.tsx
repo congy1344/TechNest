@@ -29,15 +29,15 @@ export function RevenueChart({ series, monthly }: { series: RevenuePoint[]; mont
   }
 
   return (
-    <section aria-labelledby="dashboard-revenue-title" className="min-w-0 space-y-5 rounded-xl border border-border bg-card p-6">
+    <section aria-labelledby="dashboard-revenue-title" className="min-w-0 space-y-5 rounded-[18px] border border-border bg-card p-6">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
         <div className="space-y-1">
-          <h2 id="dashboard-revenue-title" className="text-lg font-bold tracking-tight">Doanh thu theo {monthly ? "tháng" : "ngày"}</h2>
+          <h2 id="dashboard-revenue-title" className="text-lg font-semibold tracking-tight">Doanh thu theo {monthly ? "tháng" : "ngày"}</h2>
           <p id="dashboard-revenue-keys" className="text-xs text-muted-foreground">Dùng phím mũi tên hoặc bấm cột để xem chi tiết từng {monthly ? "tháng" : "ngày"}.</p>
         </div>
         {point && (
-          <p aria-live="polite" className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg border border-border bg-secondary px-3 py-1.5 text-xs tabular-nums">
-            <CalendarBlankIcon weight="bold" aria-hidden="true" className="size-3.5 text-primary" />
+          <p aria-live="polite" className="tnum inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-xs">
+            <CalendarBlankIcon weight="bold" aria-hidden="true" className="size-3.5 text-link" />
             <time dateTime={point.date} className="text-muted-foreground">{bucketLabel(point.date, monthly)}</time>
             <strong className="text-foreground">{formatVnd(BigInt(point.revenue))}</strong>
           </p>
@@ -57,7 +57,7 @@ export function RevenueChart({ series, monthly }: { series: RevenuePoint[]; mont
                   aria-label={`${bucketLabel(bucket.date, monthly)}: ${formatVnd(BigInt(bucket.revenue))}`}
                   onFocus={() => setActive(index)} onClick={() => setActive(index)} onKeyDown={(event) => move(event, index)}
                   className={`relative flex h-44 w-full cursor-pointer items-end justify-center border-b border-border px-0.5 pb-px transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:h-52 ${selected ? "bg-secondary/80" : "hover:bg-secondary/50"}`}>
-                  <span aria-hidden="true" className={`block w-full max-w-12 rounded-t-md transition-colors ${selected ? "bg-primary" : "bg-foreground/20 hover:bg-foreground/45"}`}
+                  <span aria-hidden="true" className={`block w-full max-w-12 rounded-t-md transition-colors ${selected ? "bg-primary" : "bg-foreground/15 hover:bg-primary/40"}`}
                     style={{ height: height ? `${height}%` : "2px" }} />
                 </button>
                 <div aria-hidden="true" className="h-6 pt-2 text-[11px] leading-none whitespace-nowrap text-muted-foreground tabular-nums">

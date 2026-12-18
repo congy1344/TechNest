@@ -27,9 +27,9 @@ export function CartButton() {
 
   return (
     <>
-      <Button type="button" variant="outline" size="icon" className="relative size-9 rounded-lg" aria-label={`Giỏ hàng, ${count} sản phẩm`} aria-haspopup="dialog" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}>
+      <Button type="button" variant="outline" size="icon" className="relative size-8 rounded-full" aria-label={`Giỏ hàng, ${count} sản phẩm`} aria-haspopup="dialog" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}>
         <HandbagIcon weight={drawerOpen ? "fill" : "regular"} aria-hidden="true" className="size-4" />
-        {count > 0 && <motion.span aria-hidden="true" initial={false} animate={controls} className="absolute -top-1.5 -right-1.5"><Badge className="min-h-4 min-w-4 rounded-md bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground ring-2 ring-background">{count > 9 ? "9+" : count}</Badge></motion.span>}
+        {count > 0 && <motion.span aria-hidden="true" initial={false} animate={controls} className="absolute -top-1.5 -right-1.5"><Badge className="tnum min-h-4 min-w-4 rounded-full bg-primary px-1.5 text-[11px] font-medium text-primary-foreground ring-2 ring-background">{count > 9 ? "9+" : count}</Badge></motion.span>}
       </Button>
       <CartDrawer />
     </>

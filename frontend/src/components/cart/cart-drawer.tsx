@@ -17,8 +17,8 @@ export function CartEmptyState({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex min-h-72 flex-col items-center justify-center gap-5 px-4 py-10 text-center">
       <HandbagIcon weight="duotone" aria-hidden="true" className="size-12 text-muted-foreground" />
-      <p className="text-xl font-bold tracking-tight">Giỏ hàng đang trống</p>
-      <Button nativeButton={false} render={<Link href="/products" onClick={onNavigate} />} className="min-h-10 rounded-lg px-6 font-semibold">Tiếp tục mua sắm</Button>
+      <p className="text-xl font-semibold tracking-tight">Giỏ hàng đang trống</p>
+      <Button nativeButton={false} render={<Link href="/products" onClick={onNavigate} />} className="min-h-10 rounded-full px-6 font-medium">Tiếp tục mua sắm</Button>
     </div>
   );
 }
@@ -28,7 +28,7 @@ export function CartSkeleton() {
     <div role="status" className="space-y-4">
       <span className="sr-only">Đang tải giỏ hàng…</span>
       {[0, 1, 2].map((line) => (
-        <div key={line} aria-hidden="true" className="flex gap-3 rounded-2xl border border-border p-4">
+        <div key={line} aria-hidden="true" className="flex gap-3 rounded-[18px] border border-border p-4">
           <Skeleton className="size-16 shrink-0 animate-none rounded-lg" />
           <div className="min-w-0 flex-1 space-y-3">
             <Skeleton className="h-6 w-3/4 animate-none" />
@@ -57,10 +57,10 @@ export function CartDrawer() {
         <Dialog.Backdrop style={transitionStyle} className="fixed inset-0 z-50 bg-foreground/10 transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-xs" />
         <Dialog.Popup data-slot="sheet-content" data-side="right" style={transitionStyle} className="fixed inset-y-0 right-0 z-50 flex h-dvh w-full flex-col gap-4 border-l border-border bg-popover text-popover-foreground shadow-lg transition-[transform,opacity] data-ending-style:translate-x-full data-ending-style:opacity-0 data-starting-style:translate-x-full data-starting-style:opacity-0 sm:max-w-lg">
           <SheetHeader className="border-b border-border pr-16">
-            <SheetTitle className="text-xl font-bold tracking-tight">Giỏ hàng ({count})</SheetTitle>
+            <SheetTitle className="text-xl font-semibold tracking-tight">Giỏ hàng ({count})</SheetTitle>
             <SheetDescription className="sr-only">Xem và chỉnh sửa sản phẩm trong giỏ hàng.</SheetDescription>
           </SheetHeader>
-          <SheetClose render={<Button type="button" variant="outline" size="icon" className="absolute top-3 right-3 size-9 rounded-lg" />} aria-label="Đóng giỏ hàng">
+          <SheetClose render={<Button type="button" variant="outline" size="icon" className="absolute top-3 right-3 size-9 rounded-full" />} aria-label="Đóng giỏ hàng">
             <XIcon weight="bold" aria-hidden="true" className="size-4" />
           </SheetClose>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
@@ -71,7 +71,7 @@ export function CartDrawer() {
           </div>
           <SheetFooter className="border-t border-border">
             {cart && !isLoading && <CartSubtotal subtotal={cart.subtotal} />}
-            <Button nativeButton={false} render={<Link href="/cart" onClick={close} />} className="h-11 w-full rounded-lg font-semibold">Xem giỏ hàng</Button>
+            <Button nativeButton={false} render={<Link href="/cart" onClick={close} />} className="h-11 w-full rounded-full font-medium">Xem giỏ hàng</Button>
           </SheetFooter>
           <Toaster id="cart-drawer" containerAriaLabel="Thông báo giỏ hàng" />
         </Dialog.Popup>

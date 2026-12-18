@@ -23,9 +23,9 @@ export function AdminAccess({ children }: { children: (userId: number) => ReactN
 
   if (user?.role !== "ADMIN") {
     return (
-      <section className="space-y-4 rounded-2xl border bg-card p-6">
-        <h1 className="text-2xl font-bold tracking-tight">Bạn không có quyền quản trị</h1>
-        <Link href="/account" className="inline-flex min-h-11 items-center text-accent-foreground hover:underline">Về tài khoản</Link>
+      <section className="space-y-4 rounded-[18px] border bg-card p-6">
+        <h1 className="text-2xl font-semibold tracking-tight">Bạn không có quyền quản trị</h1>
+        <Link href="/account" className="inline-flex min-h-11 items-center text-link hover:underline">Về tài khoản</Link>
       </section>
     );
   }
@@ -47,7 +47,7 @@ export function AdminAccess({ children }: { children: (userId: number) => ReactN
               aria-current={active ? "location" : undefined}
               className={`-mb-px inline-flex min-h-11 items-center gap-2 border-b-2 px-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
                 active
-                  ? "border-primary font-semibold text-foreground"
+                  ? "border-primary font-medium text-foreground"
                   : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >

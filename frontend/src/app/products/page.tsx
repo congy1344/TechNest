@@ -55,7 +55,7 @@ async function ProductListing({ searchParams }: ProductsPageProps) {
       <main className="mx-auto w-full max-w-4xl space-y-6 px-4 py-12 md:px-8">
         <h1 className="text-[32px] font-bold tracking-tight">{title}</h1>
         <WakeUpNotice message="Không thể tải danh sách sản phẩm lúc này." />
-        <Link href="/products" className="inline-flex min-h-11 items-center rounded-lg border border-border bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
+        <Link href="/products" className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
           Xóa bộ lọc
         </Link>
       </main>
@@ -65,8 +65,8 @@ async function ProductListing({ searchParams }: ProductsPageProps) {
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-8 md:px-8 md:py-12">
       <header className="mb-8 space-y-2 border-b border-border pb-6">
-        <h1 className="text-[32px] leading-tight font-bold tracking-tight md:text-[40px]">{title}</h1>
-        <p className="text-sm text-muted-foreground tabular-nums">{products.totalItems} sản phẩm</p>
+        <h1 className="text-[32px] leading-tight font-semibold tracking-[-0.02em] md:text-[40px]">{title}</h1>
+        <p className="tnum text-sm text-muted-foreground">{products.totalItems} sản phẩm</p>
       </header>
       <CatalogNavigation filters={filters}>
         <div className="flex items-start gap-8">
@@ -78,7 +78,7 @@ async function ProductListing({ searchParams }: ProductsPageProps) {
             </div>
             <ActiveFilters facets={facets} categories={categories} />
             {products.items.length > 0 ? <ProductGrid products={products.items} /> : (
-              <div role="status" className="flex min-h-80 flex-col items-center justify-center rounded-2xl border px-6 py-12 text-center">
+              <div role="status" className="flex min-h-80 flex-col items-center justify-center rounded-[18px] border border-border bg-card px-6 py-12 text-center">
                 <MagnifyingGlassIcon weight="duotone" aria-hidden="true" className="mb-6 size-10 text-muted-foreground" />
                 <h2 className="text-xl font-semibold">Không tìm thấy sản phẩm phù hợp</h2>
                 <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">Thử xóa bớt bộ lọc hoặc thay đổi từ khóa để tìm thêm sản phẩm.</p>

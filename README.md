@@ -55,7 +55,7 @@ flowchart LR
 
 ## UI Preview
 
-| Storefront & Live Flash Sale | Catalog Search & Filters |
+| Storefront Home | Catalog Search & Filters |
 |---|---|
 | ![TechNest Storefront Home](docs/screenshots/storefront-home.png) | ![TechNest Catalog Filters](docs/screenshots/products-catalog.png) |
 | **Product Detail & Flash Sale Box** | **Admin Revenue & Inventory Dashboard** |

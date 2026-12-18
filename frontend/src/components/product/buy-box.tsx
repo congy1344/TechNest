@@ -67,18 +67,18 @@ export function BuyBox({ product }: { product: components["schemas"]["ProductDet
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <p className="text-sm font-medium text-muted-foreground">{product.brand.name}</p>
-        <h1 className="text-[32px] leading-[1.12] font-bold tracking-tight md:text-[40px]">{product.name}</h1>
+        <p className="text-sm text-muted-foreground">{product.brand.name}</p>
+        <h1 className="text-[32px] leading-[1.12] font-semibold tracking-[-0.02em] md:text-[40px]">{product.name}</h1>
       </header>
       {current ? (
         <>
           <div aria-live="polite" aria-atomic="true" className="space-y-1.5">
             <p className="text-sm text-muted-foreground">{current.name}</p>
             <div className="flex flex-wrap items-center gap-3">
-              <p className="text-[32px] leading-tight font-bold tracking-tight tabular-nums">{formatVnd(current.price)}</p>
+              <p className="tnum text-[30px] leading-tight font-semibold tracking-tight md:text-[32px]">{formatVnd(current.price)}</p>
               {discount !== null && <Badge variant="discount">-{discount}%</Badge>}
             </div>
-            {compareAt !== null && compareAt !== undefined && <p className="text-sm text-muted-foreground"><del className="tabular-nums">{formatVnd(compareAt)}</del></p>}
+            {compareAt !== null && compareAt !== undefined && <p className="tnum text-sm text-muted-foreground"><del>{formatVnd(compareAt)}</del></p>}
           </div>
           <Separator />
           <VariantPicker variants={product.variants} current={current} onSelect={selectVariant} />
@@ -95,14 +95,14 @@ export function BuyBox({ product }: { product: components["schemas"]["ProductDet
             </p>
             <QuantityStepper quantity={quantity} maxQuantity={maxQuantity} disabled={pending || current.stock === 0 || status === "loading"} onChange={(next) => setSelection({ variantId: current.id, quantity: next })} />
           </div>
-          <Button type="button" disabled={pending || current.stock === 0 || status === "loading"} aria-busy={pending} onClick={() => { void addToCart(); }} className="h-12 w-full gap-2 rounded-lg text-sm font-semibold">
+          <Button type="button" disabled={pending || current.stock === 0 || status === "loading"} aria-busy={pending} onClick={() => { void addToCart(); }} className="h-12 w-full gap-2 rounded-full text-[15px] font-medium">
             <HandbagIcon weight="regular" aria-hidden="true" className="size-5" />
             {pending ? "Đang thêm…" : "Thêm vào giỏ"}
           </Button>
-          <div className="grid grid-cols-3 divide-x divide-border rounded-xl border border-border bg-card text-center text-xs font-medium text-muted-foreground">
-            <div className="px-2 py-2.5">Chính hãng 100%</div>
-            <div className="px-2 py-2.5">Bảo hành 24 tháng</div>
-            <div className="px-2 py-2.5">Đổi trả 30 ngày</div>
+          <div className="grid grid-cols-3 divide-x divide-border rounded-[14px] bg-canvas-parchment text-center text-xs font-medium text-ink-secondary">
+            <div className="px-2 py-3">Chính hãng 100%</div>
+            <div className="px-2 py-3">Bảo hành 24 tháng</div>
+            <div className="px-2 py-3">Đổi trả 30 ngày</div>
           </div>
         </>
       ) : <p role="status" className="text-sm text-muted-foreground">Sản phẩm chưa có phiên bản để mua.</p>}

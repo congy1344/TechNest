@@ -17,7 +17,7 @@ export function ThemeToggle() {
       type="button"
       variant="outline"
       size="icon"
-      className="size-9 rounded-lg"
+      className="size-8 rounded-full"
       aria-label={dark ? "Bật giao diện sáng" : "Bật giao diện tối"}
       disabled={!mounted}
       onClick={() => setTheme(dark ? "light" : "dark")}

@@ -73,7 +73,7 @@ export function CartLine({ item, onNavigate, toasterId }: { item: CartItem; onNa
   }
 
   return (
-    <article aria-label={`${item.productName}, ${item.variantName}`} aria-busy={pending} className="flex gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground">
+    <article aria-label={`${item.productName}, ${item.variantName}`} aria-busy={pending} className="flex gap-3 rounded-[18px] border border-border bg-card p-4 text-card-foreground">
       <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-white p-1.5 ring-1 ring-border/60">
         {item.thumbnailUrl && <Image src={item.thumbnailUrl} alt="" fill sizes="64px" className="object-contain p-1" />}
       </div>
@@ -82,16 +82,16 @@ export function CartLine({ item, onNavigate, toasterId }: { item: CartItem; onNa
           <div className="min-w-0 flex-1 space-y-1">
             <Link href={href} onClick={onNavigate} className="inline-flex min-h-11 items-center font-medium wrap-anywhere hover:underline focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{item.productName}</Link>
             <p className="text-sm wrap-anywhere text-muted-foreground">{item.variantName}</p>
-            <p className="text-sm font-bold tabular-nums">{formatVnd(item.price)}</p>
+            <p className="tnum text-sm font-medium">{formatVnd(item.price)}</p>
           </div>
-          <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-lg" aria-label={`Xóa ${item.productName}`} disabled={pending} onClick={() => { void removeLine(); }}>
+          <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-full" aria-label={`Xóa ${item.productName}`} disabled={pending} onClick={() => { void removeLine(); }}>
             <TrashIcon weight="regular" aria-hidden="true" className="size-5" />
           </Button>
         </div>
         {item.issue && <p role="status" className="text-sm text-destructive">{item.issue === "OUT_OF_STOCK" ? "Sản phẩm đã hết hàng" : `Chỉ còn ${item.stock} sản phẩm, vui lòng giảm số lượng`}</p>}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <QuantityStepper quantity={item.quantity} maxQuantity={item.maxQuantity} disabled={pending || item.stock === 0} onChange={(quantity) => { void update(quantity); }} />
-          <p className="text-sm font-bold tabular-nums"><span className="sr-only">Thành tiền: </span>{formatVnd(item.price * item.quantity)}</p>
+          <p className="tnum text-sm font-medium"><span className="sr-only">Thành tiền: </span>{formatVnd(item.price * item.quantity)}</p>
         </div>
       </div>
     </article>

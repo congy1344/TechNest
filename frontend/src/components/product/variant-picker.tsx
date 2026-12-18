@@ -49,10 +49,10 @@ export function VariantPicker({ variants, current, onSelect }: {
                   aria-disabled={!available}
                   title={!available ? "Không có phiên bản này" : undefined}
                   onClick={() => onSelect(selectAttribute(variants, current, key, value))}
-                  className={`flex min-h-10 min-w-10 cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-sm transition-colors duration-150 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring ${
+                  className={`flex min-h-11 min-w-10 cursor-pointer items-center gap-2 rounded-[11px] px-4 py-2 text-sm transition-colors duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring ${
                     selected
-                      ? "border-primary bg-accent font-semibold text-accent-foreground"
-                      : "border-border bg-card font-medium text-foreground hover:bg-secondary/70"
+                      ? "border-2 border-primary bg-card font-semibold text-foreground"
+                      : "border border-border bg-card font-normal text-foreground hover:border-input hover:bg-secondary/60"
                   } ${available ? "" : "border-dashed opacity-45"}`}
                 >
                   {swatch && (

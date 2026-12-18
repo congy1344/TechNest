@@ -63,7 +63,7 @@ function FilterFields({ facets }: { facets: components["schemas"]["Facets"] }) {
               <Input id={`${id}-max`} name="maxPrice" type="number" inputMode="numeric" min={0} max={Number.MAX_SAFE_INTEGER} step={1} defaultValue={filters.maxPrice ?? ""} placeholder="Đến" className="h-9 min-w-0 rounded-lg text-sm" />
             </div>
           </div>
-          <Button type="submit" variant="secondary" className={`h-9 w-full rounded-lg font-medium ${buttonMotion}`}>Áp dụng giá</Button>
+          <Button type="submit" variant="secondary" className={`h-9 w-full rounded-full font-medium ${buttonMotion}`}>Áp dụng giá</Button>
         </form>
         <div className="mt-2.5 grid grid-cols-2 gap-2">
           {pricePresets.map((preset) => {
@@ -75,7 +75,7 @@ function FilterFields({ facets }: { facets: components["schemas"]["Facets"] }) {
                 variant="outline"
                 aria-pressed={selected}
                 onClick={() => updateFilters({ minPrice: preset.minPrice, maxPrice: preset.maxPrice })}
-                className={`h-9 rounded-lg px-2 text-xs font-medium ${buttonMotion} ${selected ? "border-primary bg-primary text-primary-foreground hover:bg-primary" : ""}`}
+                className={`h-9 rounded-full px-2 text-xs font-medium ${buttonMotion} ${selected ? "border-primary bg-primary text-primary-foreground hover:bg-primary" : ""}`}
               >
                 {preset.label}
               </Button>
@@ -99,9 +99,9 @@ export function FilterPanel({ facets, mobile = false }: { facets: components["sc
   if (!mobile) {
     return (
       <aside aria-label="Bộ lọc sản phẩm" className="hidden w-64 shrink-0 lg:block">
-        <div className="sticky top-24 rounded-xl border border-border bg-card p-5">
+        <div className="sticky top-24 rounded-[18px] border border-border bg-card p-5">
           <div className="mb-4 flex items-center justify-between border-b border-border pb-3">
-            <h2 className="text-base font-bold tracking-tight">Bộ lọc</h2>
+            <h2 className="text-base font-semibold tracking-tight">Bộ lọc</h2>
             <SlidersHorizontalIcon weight="regular" aria-hidden="true" className="size-4 text-muted-foreground" />
           </div>
           <FilterFields facets={facets} />
@@ -113,7 +113,7 @@ export function FilterPanel({ facets, mobile = false }: { facets: components["sc
   return (
     <div className="lg:hidden">
       <Sheet>
-        <SheetTrigger render={<Button variant="outline" className={`h-9 rounded-lg px-3.5 text-sm ${buttonMotion}`} />}><SlidersHorizontalIcon weight="regular" aria-hidden="true" />Bộ lọc</SheetTrigger>
+        <SheetTrigger render={<Button variant="outline" className={`h-9 rounded-full px-3.5 text-sm ${buttonMotion}`} />}><SlidersHorizontalIcon weight="regular" aria-hidden="true" />Bộ lọc</SheetTrigger>
         <SheetContent side="bottom" showCloseButton={false} className="max-h-[85dvh] gap-0 rounded-t-2xl transition-[transform,opacity] duration-(--duration-slow) ease-(--ease-out-soft) motion-reduce:transform-none motion-reduce:transition-none">
           <SheetHeader className="relative shrink-0 border-b pr-16">
             <SheetTitle>Bộ lọc sản phẩm</SheetTitle>

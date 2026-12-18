@@ -71,7 +71,7 @@ function ReviewForm({ slug, userId, onCreated }: { slug: string; userId: number;
   if (eligibility.data.status === "DELIVERY_REQUIRED") return <p className="text-sm text-muted-foreground">Bạn có thể đánh giá sau khi nhận sản phẩm.</p>;
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-border bg-card p-4 text-card-foreground sm:p-6">
+    <form onSubmit={onSubmit} className="space-y-4 rounded-[18px] border border-border bg-card p-4 text-card-foreground sm:p-6">
       <fieldset disabled={submit.isPending} className="space-y-3">
         <legend className="font-semibold">Chọn số sao của bạn</legend>
         <div className="flex flex-wrap gap-2">
@@ -89,7 +89,7 @@ function ReviewForm({ slug, userId, onCreated }: { slug: string; userId: number;
         </label>
       </fieldset>
       {submit.isError && <p role="alert" className="text-sm text-destructive">{submit.error instanceof ApiError ? submit.error.message : "Không thể gửi đánh giá. Vui lòng thử lại."}</p>}
-      <Button type="submit" disabled={submit.isPending} className="min-h-10 rounded-lg px-6">{submit.isPending ? "Đang gửi…" : "Gửi đánh giá"}</Button>
+      <Button type="submit" disabled={submit.isPending} className="min-h-10 rounded-full px-6">{submit.isPending ? "Đang gửi…" : "Gửi đánh giá"}</Button>
     </form>
   );
 }
@@ -119,8 +119,8 @@ export function ProductReviews({ slug }: { slug: string }) {
   }
 
   return (
-    <section id="product-reviews" aria-labelledby="product-reviews-title" className="max-w-3xl scroll-mt-24 space-y-5">
-      <h2 id="product-reviews-title" className="text-2xl font-bold tracking-tight">Đánh giá sản phẩm</h2>
+    <section id="product-reviews" aria-labelledby="product-reviews-title" className="max-w-4xl scroll-mt-24 space-y-5">
+      <h2 id="product-reviews-title" className="text-2xl font-semibold tracking-[-0.02em]">Đánh giá sản phẩm</h2>
       {result && (
         <p aria-live="polite" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           {result.total > 0 ? <>
@@ -130,7 +130,7 @@ export function ProductReviews({ slug }: { slug: string }) {
           </> : "Chưa có đánh giá cho sản phẩm này."}
         </p>
       )}
-      {status === "guest" && <p className="text-sm text-muted-foreground"><Link className="font-medium text-accent-foreground underline underline-offset-4" href={`/login?next=${encodeURIComponent(next)}`}>Đăng nhập</Link> để đánh giá sản phẩm bạn đã nhận.</p>}
+      {status === "guest" && <p className="text-sm text-muted-foreground"><Link className="font-medium text-link underline underline-offset-4" href={`/login?next=${encodeURIComponent(next)}`}>Đăng nhập</Link> để đánh giá sản phẩm bạn đã nhận.</p>}
       {status === "authenticated" && user && <ReviewForm key={`${slug}:${user.id}`} slug={slug} userId={user.id} onCreated={refreshReviews} />}
       {reviews.isPending && <p role="status" className="text-sm text-muted-foreground">Đang tải đánh giá…</p>}
       {reviews.isError && (

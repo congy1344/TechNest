@@ -33,8 +33,8 @@ export default function AccountPage() {
 
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-12 md:px-8 lg:py-16">
-      <section aria-labelledby="account-title" className="mx-auto max-w-xl space-y-8 rounded-2xl border border-border bg-card p-6 text-card-foreground sm:p-8">
-        <h1 id="account-title" className="text-[32px] leading-[1.1] font-bold tracking-tight">Tài khoản</h1>
+      <section aria-labelledby="account-title" className="mx-auto max-w-xl space-y-8 rounded-[18px] border border-border bg-card p-6 text-card-foreground sm:p-8">
+        <h1 id="account-title" className="text-[32px] leading-[1.15] font-semibold tracking-[-0.02em]">Tài khoản</h1>
         {status === "authenticated" && user ? (
           <>
             <dl className="space-y-6 leading-relaxed">

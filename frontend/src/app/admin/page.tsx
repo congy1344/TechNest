@@ -45,7 +45,7 @@ function PeriodFilter({ from, to, groupBy }: Pick<Dashboard, "from" | "to" | "gr
             <option value="day">Ngày</option><option value="month">Tháng</option>
           </select>
         </label>
-        <Button type="submit" className="h-9 rounded-lg px-4 text-xs font-semibold">Áp dụng</Button>
+        <Button type="submit" className="h-9 rounded-full px-4 text-xs font-semibold">Áp dụng</Button>
       </div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </form>
@@ -72,7 +72,7 @@ function DashboardContent({ userId }: { userId: number }) {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-5">
         <div className="space-y-1.5">
-          <h1 className="text-[32px] font-bold tracking-tight md:text-[40px]">Tổng quan vận hành</h1>
+          <h1 className="text-[32px] font-semibold tracking-[-0.02em] md:text-[40px]">Tổng quan vận hành</h1>
           <p className="text-sm text-muted-foreground">Kỳ báo cáo theo giờ Việt Nam</p>
         </div>
         {data && <PeriodFilter key={`${data.from}:${data.to}:${data.groupBy}`} from={data.from} to={data.to} groupBy={data.groupBy} />}
@@ -83,29 +83,29 @@ function DashboardContent({ userId }: { userId: number }) {
           <p>{dashboard.error instanceof ApiError ? dashboard.error.message : "Không thể tải số liệu."}</p>
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="outline" className="min-h-11" onClick={() => void dashboard.refetch()}>Thử lại</Button>
-            {params.size > 0 && <Link href="/admin" className="inline-flex min-h-11 items-center text-sm text-accent-foreground hover:underline">Về kỳ mặc định</Link>}
+            {params.size > 0 && <Link href="/admin" className="inline-flex min-h-11 items-center text-sm text-link hover:underline">Về kỳ mặc định</Link>}
           </div>
         </div>
       )}
       {!dashboard.isError && data && (
         <>
-          <dl className="grid divide-y divide-border overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+          <dl className="grid divide-y divide-border overflow-hidden rounded-[18px] border border-border bg-card sm:grid-cols-2 sm:divide-x sm:divide-y-0">
             <div className="space-y-2 p-6">
               <dt className="text-xs font-medium text-muted-foreground">Doanh thu giao thành công</dt>
-              <dd className="text-3xl font-bold tracking-tight wrap-anywhere tabular-nums">{formatVnd(BigInt(data.revenue))}</dd>
+              <dd className="tnum text-3xl font-semibold tracking-tight wrap-anywhere">{formatVnd(BigInt(data.revenue))}</dd>
               <dd className="text-xs text-muted-foreground">Theo ngày giao, gồm phí giao hàng</dd>
             </div>
             <div className="space-y-2 p-6">
               <dt className="text-xs font-medium text-muted-foreground">Đơn phát sinh</dt>
-              <dd className="text-3xl font-bold tracking-tight tabular-nums">{countFormat.format(data.ordersPlaced)}</dd>
+              <dd className="tnum text-3xl font-semibold tracking-tight">{countFormat.format(data.ordersPlaced)}</dd>
               <dd className="text-xs text-muted-foreground">Theo ngày đặt, mọi trạng thái</dd>
             </div>
           </dl>
           <RevenueChart key={`${data.from}:${data.to}:${data.groupBy}`} series={data.series} monthly={data.groupBy === "month"} />
           <div className="grid items-start gap-6 lg:grid-cols-2">
-            <section aria-labelledby="top-variants-title" className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-6">
+            <section aria-labelledby="top-variants-title" className="min-w-0 space-y-4 rounded-[18px] border border-border bg-card p-6">
               <div className="border-b border-border pb-3">
-                <h2 id="top-variants-title" className="text-lg font-bold tracking-tight">Top 5 biến thể bán chạy</h2>
+                <h2 id="top-variants-title" className="text-lg font-medium tracking-tight">Top 5 biến thể bán chạy</h2>
               </div>
               {!data.topVariants.length ? <p className="text-sm text-muted-foreground">Chưa có biến thể được giao trong kỳ.</p> : (
                 <ol className="divide-y divide-border">
@@ -114,7 +114,7 @@ function DashboardContent({ userId }: { userId: number }) {
                       <div className="flex min-w-0 items-center gap-3">
                         <span
                           aria-hidden="true"
-                          className={`flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold tabular-nums ${
+                          className={`tnum flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
                             index === 0 ? "bg-primary text-primary-foreground" : "border border-border bg-secondary text-muted-foreground"
                           }`}
                         >
@@ -131,16 +131,16 @@ function DashboardContent({ userId }: { userId: number }) {
                 </ol>
               )}
             </section>
-            <section aria-labelledby="low-stock-title" className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-6">
+            <section aria-labelledby="low-stock-title" className="min-w-0 space-y-4 rounded-[18px] border border-border bg-card p-6">
               <div className="border-b border-border pb-3">
-                <h2 id="low-stock-title" className="text-lg font-bold tracking-tight">Biến thể tồn thấp</h2>
+                <h2 id="low-stock-title" className="text-lg font-medium tracking-tight">Biến thể tồn thấp</h2>
                 <p className="text-xs text-muted-foreground">Tồn hiện tại từ 5 đơn vị trở xuống</p>
               </div>
               {!data.lowStock.length ? <p className="text-sm text-muted-foreground">Chưa có biến thể cần bổ sung tồn.</p> : (
                 <ul className="divide-y divide-border">
                   {data.lowStock.map((variant) => (
                     <li key={variant.variantId} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
-                      <Link href={`/admin/products/${variant.productId}`} className="flex min-h-10 min-w-0 flex-col justify-center gap-0.5 text-sm font-semibold wrap-anywhere hover:text-primary hover:underline">
+                      <Link href={`/admin/products/${variant.productId}`} className="flex min-h-10 min-w-0 flex-col justify-center gap-0.5 text-sm font-semibold wrap-anywhere hover:text-link hover:underline">
                         {variant.productName}<span className="text-xs font-normal text-muted-foreground">{variant.variantName} ({variant.sku})</span>
                       </Link>
                       <Badge variant={variant.stock === 0 ? "destructive" : "warning"} className="shrink-0 gap-1.5 tabular-nums">

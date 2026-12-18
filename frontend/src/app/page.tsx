@@ -1,7 +1,15 @@
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRightIcon, CreditCardIcon, SealCheckIcon, ShieldCheckIcon } from "@phosphor-icons/react/ssr";
+import {
+  BriefcaseIcon,
+  CaretRightIcon,
+  DeviceMobileIcon,
+  HeadphonesIcon,
+  LaptopIcon,
+  PlugIcon,
+  WatchIcon,
+} from "@phosphor-icons/react/ssr";
 import { ProductGrid, ProductGridSkeleton } from "@/components/catalog/product-grid";
 import { FlashSaleSection } from "@/components/flash-sale/flash-sale-section";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,6 +17,98 @@ import { WakeUpNotice } from "@/components/wake-up-notice";
 import { serverApi } from "@/lib/api/server";
 import type { components } from "@/lib/api/schema";
 import { formatVnd } from "@/lib/format";
+
+const quickHardwareRows = [
+  {
+    href: "/products?category=laptop",
+    title: "Laptop",
+    subtitle: "MacBook Air M3, Pro, Dell XPS",
+    icon: LaptopIcon,
+  },
+  {
+    href: "/products?category=dien-thoai",
+    title: "Điện thoại",
+    subtitle: "iPhone, Xiaomi, Samsung chính hãng",
+    icon: DeviceMobileIcon,
+  },
+  {
+    href: "/products?category=tai-nghe",
+    title: "Tai nghe",
+    subtitle: "AirPods Pro 2, Sony, Sennheiser",
+    icon: HeadphonesIcon,
+  },
+  {
+    href: "/products?category=phu-kien",
+    title: "Phụ kiện",
+    subtitle: "Bàn phím cơ, chuột, đồng hồ",
+    icon: WatchIcon,
+  },
+];
+
+const proHighlights = [
+  {
+    title: "Trả góp 0%",
+    detail: "Áp dụng linh hoạt theo cấu hình, minh bạch chi phí ngay ở bước thanh toán.",
+  },
+  {
+    title: "Bảo hành 24 tháng",
+    detail: "Thiết bị chính hãng nguyên hộp, hỗ trợ 1 đổi 1 trong 30 ngày đầu sử dụng.",
+  },
+  {
+    title: "VNPay và COD",
+    detail: "Thanh toán trực tuyến VNPay giữ suất 15 phút hoặc trả tiền khi nhận hàng.",
+  },
+];
+
+const showcaseTiles = [
+  {
+    href: "/products?category=laptop",
+    title: "Lập trình & Đồ họa",
+    description: "Apple Silicon, Intel Core Ultra, màn hình chuẩn màu 2K–3K và RAM từ 16GB.",
+    icon: LaptopIcon,
+    dark: false,
+  },
+  {
+    href: "/products?category=tai-nghe",
+    title: "Âm thanh & Chống ồn",
+    description: "Tai nghe over-ear và true wireless lọc tạp âm hiệu quả cho họp và làm việc.",
+    icon: HeadphonesIcon,
+    dark: true,
+  },
+  {
+    href: "/products?category=dien-thoai",
+    title: "Di động & Hệ sinh thái",
+    description: "Smartphone pin bền, sạc nhanh và đồng bộ mượt mà với máy tính xách tay.",
+    icon: BriefcaseIcon,
+    dark: true,
+  },
+  {
+    href: "/products?category=phu-kien",
+    title: "Phụ kiện bàn làm việc",
+    description: "Bàn phím không dây đa thiết bị, chuột công thái học và củ sạc GaN gọn nhẹ.",
+    icon: PlugIcon,
+    dark: false,
+  },
+];
+
+const buyingStandards = [
+  {
+    title: "Thông số theo từng biến thể",
+    detail: "Mỗi bản RAM, bộ nhớ và màu sắc hiển thị rõ SKU, tồn kho và giá niêm yết.",
+  },
+  {
+    title: "Flash Sale thời gian thực",
+    detail: "Số suất còn lại đồng bộ trực tiếp qua SSE và kiểm soát tồn kho ở backend.",
+  },
+  {
+    title: "Thanh toán rõ ràng",
+    detail: "Hỗ trợ VNPay và COD với chi tiết đơn hàng cập nhật tức thì.",
+  },
+  {
+    title: "Đánh giá xác thực",
+    detail: "Chỉ đơn hàng đã giao mới được gửi nhận xét 1–5 sao để giữ độ tin cậy.",
+  },
+];
 
 async function HeroShowcase() {
   let featured = null;
@@ -23,23 +123,26 @@ async function HeroShowcase() {
   } catch {
     featured = null;
   }
+
   if (!featured) {
     return (
-      <div className="flex min-h-[300px] flex-col justify-between rounded-xl bg-white/95 p-6 text-[#141A16] shadow-xl">
-        <div className="space-y-2">
-          <p className="text-xs font-semibold tracking-wide text-[#1B4332] uppercase">Trạng thái máy chủ demo</p>
-          <p className="text-lg font-semibold tracking-tight">Đang kết nối dữ liệu sản phẩm...</p>
-          <p className="text-sm leading-relaxed text-[#58635C]">
-            Backend Render Free tự ngủ sau 15 phút không truy cập. Nếu chưa hiện sản phẩm, vui lòng đợi 30–60 giây để máy chủ khởi động lại rồi bấm F5.
-          </p>
-        </div>
-        <Link
-          href="/products"
-          className="inline-flex h-10 w-fit items-center gap-2 rounded-lg bg-[#163024] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1B4332]"
-        >
-          <span>Mở danh mục sản phẩm</span>
-          <ArrowRightIcon weight="bold" aria-hidden="true" className="size-4" />
-        </Link>
+      <div className="mx-auto grid max-w-4xl gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {quickHardwareRows.map((row) => {
+          const Icon = row.icon;
+          return (
+            <Link
+              key={row.href}
+              href={row.href}
+              className="group apple-tile-hover flex flex-col items-center gap-2 rounded-[18px] border border-border/80 bg-white px-5 py-6 text-center text-[#1D1D1F] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            >
+              <span className="flex size-10 items-center justify-center rounded-full bg-[#F5F5F7] text-[#1D1D1F]">
+                <Icon weight="regular" aria-hidden="true" className="size-5" />
+              </span>
+              <p className="text-sm font-semibold">{row.title}</p>
+              <p className="text-xs text-[#6E6E73]">{row.subtitle}</p>
+            </Link>
+          );
+        })}
       </div>
     );
   }
@@ -47,24 +150,30 @@ async function HeroShowcase() {
   return (
     <Link
       href={`/products/${featured.slug}`}
-      className="group block w-full overflow-hidden rounded-xl bg-white p-5 text-[#141A16] shadow-xl transition-transform duration-300 ease-(--ease-spring) hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+      className="group mx-auto flex max-w-4xl flex-col items-center gap-8 rounded-[18px] border border-border/70 bg-white px-6 py-8 text-left text-[#1D1D1F] transition-colors hover:border-[#D2D2D7] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring md:flex-row md:px-10 md:py-9"
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-white">
+      <div className="relative h-52 w-full shrink-0 overflow-hidden rounded-[12px] bg-white md:h-60 md:w-80">
         <Image
           src={featured.thumbnailUrl}
           alt={featured.name}
           fill
           priority
-          sizes="(max-width: 1023px) 90vw, 520px"
-          className="object-contain p-3 transition-transform duration-300 ease-(--ease-spring) motion-safe:group-hover:scale-[1.03] motion-reduce:transition-none"
+          sizes="(max-width: 767px) 90vw, 320px"
+          className="object-contain p-2 transition-transform duration-300 ease-(--ease-out-expo) motion-safe:group-hover:scale-[1.03] motion-reduce:transition-none"
         />
       </div>
-      <div className="mt-4 flex items-end justify-between gap-4 border-t border-[#E6EAE4] pt-4">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-[#58635C]">{featured.brandName}</p>
-          <p className="truncate text-base font-semibold tracking-tight">{featured.name}</p>
-        </div>
-        <p className="shrink-0 text-base font-bold text-[#1B4332] tabular-nums">{formatVnd(featured.priceFrom)}</p>
+      <div className="flex min-w-0 flex-1 flex-col items-center text-center md:items-start md:text-left">
+        <p className="text-xs font-medium text-[#6E6E73]">{featured.brandName}</p>
+        <h2 className="mt-1.5 text-2xl leading-tight font-semibold tracking-[-0.02em] text-[#1D1D1F] sm:text-[28px]">
+          {featured.name}
+        </h2>
+        <p className="tnum mt-2 text-lg font-medium text-[#424245]">
+          Từ {formatVnd(featured.priceFrom)}
+        </p>
+        <span className="mt-4 inline-flex items-center gap-1 text-[15px] font-medium text-[#0066CC] group-hover:underline">
+          <span>Xem chi tiết</span>
+          <CaretRightIcon weight="bold" aria-hidden="true" className="chevron-glide size-3.5 transition-transform duration-150 ease-(--ease-out-expo)" />
+        </span>
       </div>
     </Link>
   );
@@ -110,21 +219,21 @@ async function Categories() {
           <Link
             key={category.slug}
             href={`/products?category=${encodeURIComponent(category.slug)}`}
-            className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card p-4 transition-[transform,box-shadow,border-color] duration-200 ease-(--ease-spring) hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            className="group apple-tile-hover flex flex-col overflow-hidden rounded-[18px] border border-transparent bg-canvas-parchment p-4 text-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
           >
-            <div className="relative mb-3 aspect-[4/3] w-full overflow-hidden rounded-lg bg-white p-3">
+            <div className="relative mb-3 aspect-[4/3] w-full overflow-hidden rounded-[12px] bg-white p-3">
               {thumb && (
                 <Image
                   src={thumb}
                   alt=""
                   fill
                   sizes="(max-width: 639px) 45vw, (max-width: 1023px) 30vw, 220px"
-                  className="object-contain p-2 transition-transform duration-300 ease-(--ease-spring) motion-safe:group-hover:scale-105 motion-reduce:transition-none"
+                  className="object-contain p-2 transition-transform duration-300 ease-(--ease-out-expo) motion-safe:group-hover:scale-105 motion-reduce:transition-none"
                 />
               )}
             </div>
-            <h3 className="text-base font-semibold tracking-tight group-hover:text-primary">{category.name}</h3>
-            <p className="mt-1 text-xs text-muted-foreground tabular-nums">{category.productCount} sản phẩm</p>
+            <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-foreground group-hover:text-link">{category.name}</h3>
+            <p className="tnum mt-0.5 text-xs text-muted-foreground">{category.productCount} sản phẩm</p>
           </Link>
         );
       })}
@@ -150,7 +259,7 @@ async function NewArrivals() {
   const items = await loadNewArrivals();
   if (!items) {
     return (
-      <p role="status" className="rounded-xl border border-border bg-card px-5 py-4 text-sm text-muted-foreground">
+      <p role="status" className="rounded-[18px] border border-border bg-card px-5 py-4 text-sm text-muted-foreground">
         Danh sách sản phẩm sẽ tự hiển thị ngay khi máy chủ khởi động xong.
       </p>
     );
@@ -160,83 +269,177 @@ async function NewArrivals() {
 
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-14 px-4 py-8 md:px-8 md:py-10">
-      <section aria-labelledby="hero-title" className="space-y-4">
-        <div className="grid items-center overflow-hidden rounded-2xl bg-[#163024] text-white dark:border dark:border-border dark:bg-[#11241B] lg:grid-cols-12">
-          <div className="flex flex-col items-start justify-center gap-6 p-8 sm:p-12 lg:col-span-6">
-            <h1 id="hero-title" className="max-w-lg text-[36px] leading-[1.08] font-bold tracking-[-0.025em] md:text-[48px]">
-              Công nghệ chính hãng. Giá minh bạch.
-            </h1>
-            <p className="max-w-md text-base leading-relaxed text-white/80">
-              Chọn đúng cấu hình laptop, điện thoại và phụ kiện với thông số rõ ràng và bảo hành chính hãng 24 tháng.
-            </p>
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link
-                href="/products"
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-white px-6 text-sm font-semibold text-[#141A16] shadow-sm transition-colors hover:bg-[#EAF2EE] active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-              >
-                <span>Khám phá</span>
-                <ArrowRightIcon weight="bold" aria-hidden="true" className="size-4" />
-              </Link>
-              <Link
-                href="/products?sort=newest"
-                className="inline-flex h-11 items-center rounded-lg border border-white/25 px-5 text-sm font-medium text-white transition-colors hover:bg-white/10 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-              >
-                Mới về
-              </Link>
-            </div>
+    <main>
+      <section aria-labelledby="hero-title" className="border-b border-border bg-canvas-parchment">
+        <div className="mx-auto w-full max-w-7xl px-4 pt-14 pb-16 text-center md:px-8 md:pt-20 md:pb-20">
+          <h1
+            id="hero-title"
+            className="mx-auto max-w-4xl text-[36px] leading-[1.07] font-semibold tracking-[-0.025em] text-foreground sm:text-[48px] lg:text-[56px]"
+          >
+            Công nghệ chính hãng.
+            <br className="hidden sm:block" /> Giá minh bạch.
+          </h1>
+          <p className="mx-auto mt-4 max-w-xl text-base leading-[1.47] text-ink-secondary sm:text-[17px]">
+            Chọn đúng cấu hình laptop, điện thoại, tai nghe và phụ kiện với thông số rõ ràng và tồn kho cập nhật theo thời gian thực.
+          </p>
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3.5">
+            <Link
+              href="/products"
+              className="inline-flex h-11 items-center rounded-full bg-primary px-6 text-[15px] font-medium text-primary-foreground transition-[background-color,transform] duration-150 ease-(--ease-out-expo) hover:bg-primary-hover active:scale-[0.97] active:bg-primary-press focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            >
+              Khám phá
+            </Link>
+            <Link
+              href="/products?sort=newest"
+              className="inline-flex h-11 items-center rounded-full border border-primary bg-transparent px-6 text-[15px] font-medium text-link transition-[background-color,transform] duration-150 ease-(--ease-out-expo) hover:bg-primary/6 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            >
+              Mới về
+            </Link>
           </div>
-          <div className="p-6 sm:p-8 lg:col-span-6">
-            <Suspense fallback={<Skeleton className="h-[340px] w-full rounded-xl bg-white/15 motion-reduce:animate-none" />}>
+          <div className="mt-12 md:mt-14">
+            <Suspense fallback={<Skeleton className="mx-auto h-72 max-w-4xl rounded-[18px] motion-reduce:animate-none" />}>
               <HeroShowcase />
             </Suspense>
           </div>
         </div>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="flex items-start gap-3.5 rounded-xl border border-border bg-card px-5 py-4">
-            <CreditCardIcon weight="regular" aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
-            <div>
-              <h2 className="text-sm font-semibold">Trả góp 0%</h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">Duyệt nhanh, minh bạch từng kỳ thanh toán.</p>
-            </div>
-          </div>
-          <div className="flex items-start gap-3.5 rounded-xl border border-border bg-card px-5 py-4">
-            <ShieldCheckIcon weight="regular" aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
-            <div>
-              <h2 className="text-sm font-semibold">Bảo hành 24 tháng</h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">Chính hãng, hỗ trợ 1 đổi 1 trong 30 ngày.</p>
-            </div>
-          </div>
-          <div className="flex items-start gap-3.5 rounded-xl border border-border bg-card px-5 py-4">
-            <SealCheckIcon weight="regular" aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
-            <div>
-              <h2 className="text-sm font-semibold">VNPay và COD</h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">Thanh toán trực tuyến hoặc khi nhận hàng.</p>
-            </div>
+      </section>
+
+      <section aria-label="Ưu đãi và cam kết dịch vụ" className="bg-surface-black text-white">
+        <div className="mx-auto w-full max-w-7xl space-y-12 px-4 py-14 md:px-8 md:py-16">
+          <Suspense fallback={null}><FlashSaleSection /></Suspense>
+          <div className="grid gap-8 border-t border-white/15 pt-10 md:grid-cols-3 md:gap-10">
+            {proHighlights.map((item) => (
+              <div key={item.title} className="space-y-1.5 text-center md:text-left">
+                <h2 className="text-[21px] leading-[1.19] font-semibold tracking-[-0.015em] text-white">
+                  {item.title}
+                </h2>
+                <p className="text-sm leading-relaxed text-[#A1A1A6]">{item.detail}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
-      <Suspense fallback={null}><FlashSaleSection /></Suspense>
-      <section aria-labelledby="categories-title" className="space-y-6">
-        <h2 id="categories-title" className="text-2xl font-bold tracking-tight md:text-[30px]">Khám phá danh mục</h2>
-        <Suspense fallback={<div aria-label="Đang tải danh mục" role="status" className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">{Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-52 rounded-xl motion-reduce:animate-none" />)}</div>}>
-          <Categories />
-        </Suspense>
-      </section>
-      <section aria-labelledby="new-title" className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h2 id="new-title" className="text-2xl font-bold tracking-tight md:text-[30px]">Mới về</h2>
-          <Link
-            href="/products?sort=newest"
-            className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground shadow-2xs transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            <span>Xem tất cả</span>
-            <ArrowRightIcon weight="regular" aria-hidden="true" className="size-4" />
-          </Link>
+
+      <section aria-labelledby="setup-guides-title" className="bg-background">
+        <div className="mx-auto w-full max-w-7xl space-y-6 px-4 pt-16 pb-10 md:px-8 md:pt-20">
+          <div className="flex flex-wrap items-baseline justify-between gap-4">
+            <h2 id="setup-guides-title" className="text-[28px] leading-[1.14] font-semibold tracking-[-0.02em] text-foreground md:text-[34px]">
+              Chọn thiết bị theo nhu cầu
+            </h2>
+            <Link
+              href="/products"
+              className="group inline-flex items-center gap-1 text-[15px] font-medium text-link hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <span>Tất cả bộ lọc</span>
+              <CaretRightIcon weight="bold" aria-hidden="true" className="chevron-glide size-3.5 transition-transform duration-150 ease-(--ease-out-expo)" />
+            </Link>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            {showcaseTiles.map((tile) => {
+              const Icon = tile.icon;
+              return (
+                <Link
+                  key={tile.title}
+                  href={tile.href}
+                  className={`group flex min-h-60 flex-col items-center justify-between gap-5 rounded-[18px] px-7 py-10 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring ${
+                    tile.dark
+                      ? "bg-surface-tile-dark text-surface-tile-dark-foreground hover:bg-surface-tile-dark/92"
+                      : "apple-tile-hover border border-transparent bg-canvas-parchment text-foreground"
+                  }`}
+                >
+                  <div className="flex flex-col items-center gap-3">
+                    <span
+                      className={`inline-flex size-11 items-center justify-center rounded-full ${
+                        tile.dark ? "bg-white/10 text-white" : "bg-white text-foreground"
+                      }`}
+                    >
+                      <Icon weight="regular" aria-hidden="true" className="size-5" />
+                    </span>
+                    <h3 className="text-2xl leading-tight font-semibold tracking-[-0.02em]">
+                      {tile.title}
+                    </h3>
+                    <p
+                      className={`max-w-sm text-[15px] leading-[1.45] ${
+                        tile.dark ? "text-[#A1A1A6]" : "text-ink-secondary"
+                      }`}
+                    >
+                      {tile.description}
+                    </p>
+                  </div>
+                  <span
+                    className={`inline-flex items-center gap-1 text-[15px] font-medium group-hover:underline ${
+                      tile.dark ? "text-primary-on-dark" : "text-link"
+                    }`}
+                  >
+                    <span>Xem thiết bị</span>
+                    <CaretRightIcon weight="bold" aria-hidden="true" className="chevron-glide size-3.5 transition-transform duration-150 ease-(--ease-out-expo)" />
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
         </div>
-        <Suspense fallback={<ProductGridSkeleton count={8} />}>
-          <NewArrivals />
-        </Suspense>
+      </section>
+
+      <section aria-labelledby="categories-title" className="bg-background">
+        <div className="mx-auto w-full max-w-7xl space-y-6 px-4 pt-10 pb-16 md:px-8 md:pb-20">
+          <h2 id="categories-title" className="text-[28px] leading-[1.14] font-semibold tracking-[-0.02em] text-foreground md:text-[34px]">
+            Khám phá danh mục
+          </h2>
+          <Suspense fallback={<div aria-label="Đang tải danh mục" role="status" className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">{Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-52 rounded-[18px] motion-reduce:animate-none" />)}</div>}>
+            <Categories />
+          </Suspense>
+        </div>
+      </section>
+
+      <section aria-labelledby="new-title" className="border-y border-border bg-canvas-parchment">
+        <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-16 md:px-8 md:py-20">
+          <div className="flex flex-wrap items-baseline justify-between gap-4">
+            <h2 id="new-title" className="text-[28px] leading-[1.14] font-semibold tracking-[-0.02em] text-foreground md:text-[34px]">
+              Mới về
+            </h2>
+            <Link
+              href="/products?sort=newest"
+              className="group inline-flex items-center gap-1 text-[15px] font-medium text-link hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <span>Xem tất cả</span>
+              <CaretRightIcon weight="bold" aria-hidden="true" className="chevron-glide size-3.5 transition-transform duration-150 ease-(--ease-out-expo)" />
+            </Link>
+          </div>
+          <Suspense fallback={<ProductGridSkeleton count={8} />}>
+            <NewArrivals />
+          </Suspense>
+        </div>
+      </section>
+
+      <section aria-labelledby="standards-title" className="bg-background">
+        <div className="mx-auto w-full max-w-7xl space-y-10 px-4 py-16 md:px-8 md:py-20">
+          <div className="max-w-2xl space-y-3">
+            <h2 id="standards-title" className="text-[28px] leading-[1.14] font-semibold tracking-[-0.02em] text-foreground md:text-[34px]">
+              Mua đúng cấu hình. Không chi phí ẩn.
+            </h2>
+            <p className="text-[15px] leading-[1.5] text-ink-secondary">
+              Mọi sản phẩm trên TechNest được kiểm tra thông số, tồn kho theo từng biến thể và quy trình đặt hàng rõ ràng từ lúc chọn máy đến khi bảo hành.
+            </p>
+          </div>
+          <div className="grid gap-8 border-t border-border pt-8 sm:grid-cols-2 lg:grid-cols-4">
+            {buyingStandards.map((item) => (
+              <div key={item.title} className="space-y-1.5">
+                <h3 className="text-[15px] font-semibold text-foreground">{item.title}</h3>
+                <p className="text-sm leading-relaxed text-muted-foreground">{item.detail}</p>
+              </div>
+            ))}
+          </div>
+          <div>
+            <Link
+              href="/products"
+              className="group inline-flex items-center gap-1 text-[15px] font-medium text-link hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <span>Xem toàn bộ sản phẩm</span>
+              <CaretRightIcon weight="bold" aria-hidden="true" className="chevron-glide size-3.5 transition-transform duration-150 ease-(--ease-out-expo)" />
+            </Link>
+          </div>
+        </div>
       </section>
     </main>
   );
