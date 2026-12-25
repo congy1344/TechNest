@@ -12,6 +12,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { ProductGrid, ProductGridSkeleton } from "@/components/catalog/product-grid";
 import { FlashSaleSection } from "@/components/flash-sale/flash-sale-section";
+import { SlowLoadHint } from "@/components/slow-load-hint";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WakeUpNotice } from "@/components/wake-up-notice";
 import { serverApi } from "@/lib/api/server";
@@ -386,7 +387,16 @@ export default function Home() {
           <h2 id="categories-title" className="text-[28px] leading-[1.14] font-semibold tracking-[-0.02em] text-foreground md:text-[34px]">
             Khám phá danh mục
           </h2>
-          <Suspense fallback={<div aria-label="Đang tải danh mục" role="status" className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">{Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-52 rounded-[18px] motion-reduce:animate-none" />)}</div>}>
+          <Suspense
+            fallback={
+              <div className="space-y-4">
+                <SlowLoadHint />
+                <div aria-label="Đang tải danh mục" role="status" className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+                  {Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-52 rounded-[18px] motion-reduce:animate-none" />)}
+                </div>
+              </div>
+            }
+          >
             <Categories />
           </Suspense>
         </div>
