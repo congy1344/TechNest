@@ -15,7 +15,7 @@ export function ProductCard({ product, priority = false }: { product: components
     <Link
       href={`/products/${product.slug}`}
       prefetch={true}
-      className="group apple-tile-hover flex min-w-0 flex-col overflow-hidden rounded-[18px] border border-border/70 bg-card text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+      className="group apple-tile-hover flex min-w-0 flex-col overflow-hidden rounded-[18px] border border-border/70 bg-card text-card-foreground active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
     >
       <div className="studio-stage relative aspect-square overflow-hidden p-4">
         <ViewTransition name={`product-image-${product.slug}`} share="product-image" default="none">
@@ -27,7 +27,7 @@ export function ProductCard({ product, priority = false }: { product: components
               fill
               sizes="(max-width: 639px) calc((100vw - 48px) / 2), (max-width: 1023px) 33vw, (max-width: 1279px) 25vw, 288px"
               priority={priority}
-              className={`object-contain p-3 transition-transform duration-300 ease-(--ease-out-expo) motion-safe:group-hover:scale-105 motion-reduce:transition-none ${product.inStock ? "" : "opacity-45 grayscale-[35%]"}`}
+              className={`apple-img-zoom object-contain p-3 ${product.inStock ? "" : "opacity-45 grayscale-[35%]"}`}
             />
           </div>
         </ViewTransition>
@@ -44,7 +44,7 @@ export function ProductCard({ product, priority = false }: { product: components
       </div>
       <div className="flex flex-1 flex-col border-t border-border p-4">
         <p className="text-xs text-muted-foreground">{product.brandName}</p>
-        <h3 className="mt-1 line-clamp-2 min-h-12 text-base leading-6 font-semibold tracking-[-0.015em] transition-colors group-hover:text-link">
+        <h3 className="mt-1 line-clamp-2 min-h-12 text-base leading-6 font-semibold tracking-[-0.015em] transition-colors duration-150 group-hover:text-link">
           {product.name}
         </h3>
         <div className="mt-3">

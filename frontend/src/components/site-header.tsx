@@ -80,7 +80,7 @@ export function SiteHeader() {
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent("technest:open-command"))}
             aria-label="Mở bảng lệnh tìm nhanh"
-            className="hidden h-8 cursor-pointer items-center rounded-full border border-border bg-card/80 px-3 font-mono text-[11px] text-muted-foreground transition-colors hover:border-input hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring xl:inline-flex"
+            className="hidden h-8 cursor-pointer items-center rounded-full border border-border bg-card/80 px-3 font-mono text-[11px] text-muted-foreground transition-[background-color,border-color,color,transform] duration-150 ease-(--ease-out-expo) hover:border-input hover:text-foreground active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring xl:inline-flex"
           >
             <span>⌘K</span>
           </button>
@@ -98,7 +98,7 @@ export function SiteHeader() {
                 <Link
                   href="/account"
                   aria-label={user.fullName}
-                  className="inline-flex h-8 min-w-8 items-center justify-center gap-2 rounded-full border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-w-0 sm:px-3"
+                  className="inline-flex h-8 min-w-8 items-center justify-center gap-2 rounded-full border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-[background-color,border-color,color,transform] duration-150 ease-(--ease-out-expo) hover:bg-secondary active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-w-0 sm:px-3"
                 >
                   <UserIcon weight="regular" aria-hidden="true" className="size-3.5 shrink-0 text-link" />
                   <span className="hidden sm:block sm:max-w-44 sm:truncate">{user.fullName}</span>

@@ -24,7 +24,7 @@ const highlightLinks = [
 export function SiteFooter() {
   return (
     <footer className="border-t border-border bg-canvas-parchment text-xs text-muted-foreground">
-      <div className="mx-auto max-w-7xl px-4 py-14 md:px-8">
+      <div className="mx-auto max-w-7xl px-4 pt-14 pb-8 md:px-8">
         <div className="grid gap-10 border-b border-border pb-12 sm:grid-cols-2 lg:grid-cols-12">
           <div className="space-y-3 lg:col-span-4">
             <Link href="/" className="inline-flex items-center text-[17px] font-semibold tracking-[-0.025em] text-foreground">
@@ -45,7 +45,7 @@ export function SiteFooter() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="w-fit transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                  className="w-fit transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   {item.label}
                 </Link>
@@ -60,7 +60,7 @@ export function SiteFooter() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="w-fit transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                  className="w-fit transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   {item.label}
                 </Link>
@@ -75,7 +75,7 @@ export function SiteFooter() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="w-fit transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                  className="w-fit transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   {item.label}
                 </Link>
@@ -97,6 +97,13 @@ export function SiteFooter() {
           <p>TechNest, hệ thống bán lẻ công nghệ trực tuyến.</p>
           <p>TP. Hồ Chí Minh, Việt Nam</p>
         </div>
+
+        <p
+          aria-hidden="true"
+          className="mt-8 select-none overflow-hidden text-[clamp(3.25rem,11.5vw,9.5rem)] leading-[0.86] font-semibold tracking-[-0.045em] text-foreground/[0.055] dark:text-foreground/[0.08]"
+        >
+          TechNest
+        </p>
       </div>
     </footer>
   );

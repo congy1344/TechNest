@@ -151,7 +151,7 @@ async function HeroShowcase() {
   return (
     <Link
       href={`/products/${featured.slug}`}
-      className="group mx-auto flex max-w-4xl flex-col items-center gap-8 rounded-[18px] border border-border/70 bg-white px-6 py-8 text-left text-[#1D1D1F] transition-colors hover:border-[#D2D2D7] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring md:flex-row md:px-10 md:py-9"
+      className="group apple-tile-hover mx-auto flex max-w-4xl flex-col items-center gap-8 rounded-[18px] border border-border/70 bg-white px-6 py-8 text-left text-[#1D1D1F] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring md:flex-row md:px-10 md:py-9"
     >
       <div className="relative h-52 w-full shrink-0 overflow-hidden rounded-[12px] bg-white md:h-60 md:w-80">
         <Image
@@ -160,7 +160,7 @@ async function HeroShowcase() {
           fill
           priority
           sizes="(max-width: 767px) 90vw, 320px"
-          className="object-contain p-2 transition-transform duration-300 ease-(--ease-out-expo) motion-safe:group-hover:scale-[1.03] motion-reduce:transition-none"
+          className="apple-img-zoom object-contain p-2"
         />
       </div>
       <div className="flex min-w-0 flex-1 flex-col items-center text-center md:items-start md:text-left">
@@ -220,7 +220,7 @@ async function Categories() {
           <Link
             key={category.slug}
             href={`/products?category=${encodeURIComponent(category.slug)}`}
-            className="group apple-tile-hover flex flex-col overflow-hidden rounded-[18px] border border-transparent bg-canvas-parchment p-4 text-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            className="group apple-tile-hover flex flex-col overflow-hidden rounded-[18px] border border-transparent bg-canvas-parchment p-4 text-center active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
           >
             <div className="relative mb-3 aspect-[4/3] w-full overflow-hidden rounded-[12px] bg-white p-3">
               {thumb && (
@@ -229,7 +229,7 @@ async function Categories() {
                   alt=""
                   fill
                   sizes="(max-width: 639px) 45vw, (max-width: 1023px) 30vw, 220px"
-                  className="object-contain p-2 transition-transform duration-300 ease-(--ease-out-expo) motion-safe:group-hover:scale-105 motion-reduce:transition-none"
+                  className="apple-img-zoom object-contain p-2"
                 />
               )}
             </div>
@@ -342,7 +342,7 @@ export default function Home() {
                 <Link
                   key={tile.title}
                   href={tile.href}
-                  className={`group flex min-h-60 flex-col items-center justify-between gap-5 rounded-[18px] px-7 py-10 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring ${
+                  className={`group flex min-h-60 flex-col items-center justify-between gap-5 rounded-[18px] px-7 py-10 text-center transition-[background-color,border-color,transform] duration-200 ease-(--ease-out-expo) active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring ${
                     tile.dark
                       ? "bg-surface-tile-dark text-surface-tile-dark-foreground hover:bg-surface-tile-dark/92"
                       : "apple-tile-hover border border-transparent bg-canvas-parchment text-foreground"
@@ -433,8 +433,11 @@ export default function Home() {
             </p>
           </div>
           <div className="grid gap-8 border-t border-border pt-8 sm:grid-cols-2 lg:grid-cols-4">
-            {buyingStandards.map((item) => (
+            {buyingStandards.map((item, index) => (
               <div key={item.title} className="space-y-1.5">
+                <p className="tnum font-mono text-[11px] text-muted-foreground">
+                  {String(index + 1).padStart(2, "0")}
+                </p>
                 <h3 className="text-[15px] font-semibold text-foreground">{item.title}</h3>
                 <p className="text-sm leading-relaxed text-muted-foreground">{item.detail}</p>
               </div>

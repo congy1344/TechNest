@@ -249,12 +249,19 @@
       background-color: var(--background);
     }
   }
+  .apple-img-zoom {
+    transition: transform 320ms var(--ease-out-expo);
+  }
   @media (hover: hover) and (pointer: fine) {
     .apple-tile-hover {
       transition: border-color 180ms var(--ease-out-expo), transform 220ms var(--ease-out-expo);
     }
     .apple-tile-hover:hover {
       border-color: var(--input);
+      transform: translateY(-2px);
+    }
+    .group:hover .apple-img-zoom {
+      transform: scale(1.035);
     }
     .group:hover .chevron-glide {
       transform: translateX(3px);
